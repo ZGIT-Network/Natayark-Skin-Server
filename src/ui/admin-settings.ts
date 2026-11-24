@@ -1,6 +1,6 @@
 const sections = [
   { id: 'site', group: 'site', icon: 'globe', forms: ['site'] },
-  { id: 'announcements', group: 'site', icon: 'scroll-text', forms: ['announcements'] },
+  { id: 'announcements', group: 'site', icon: 'scroll-text', forms: ['announcement-visibility', 'announcements'] },
   { id: 'appearance', group: 'site', icon: 'paintbrush', forms: ['theme', 'homepage'] },
   { id: 'accounts', group: 'rules', icon: 'shield-check', forms: ['web-login', 'providers', 'registration', 'captcha'] },
   { id: 'players', group: 'rules', icon: 'gamepad-2', forms: ['players'] },
@@ -69,6 +69,9 @@ export const settingsForms: Record<SettingsFormId, SettingsForm> = {
       { key: 'site_description_zh_CN' }, { key: 'site_description_en' },
       { key: 'copyright_text', control: 'textarea', rows: 3, wide: true, hint: true },
     ] },
+  ] },
+  'announcement-visibility': { groups: [
+    { id: 'announcement-visibility', fields: [toggle('home_show_announcement')] },
   ] },
   announcements: { groups: [
     { id: 'announcement-text', fields: [

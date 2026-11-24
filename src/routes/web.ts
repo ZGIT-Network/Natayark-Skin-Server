@@ -43,9 +43,10 @@ export async function registerWebRoutes(app: FastifyInstance): Promise<void> {
     const preview = (request.query as any)?.layout_preview;
     const homeLayout = base.isAdmin && isHomeLayout(preview) ? preview : base.appearance.home_layout;
     const recent = await skinlibSearch({ page: 1, perPage: homeLayout === 'gallery' ? 12 : 6, status: 'public', sort: 'time' });
+    const showAnnouncement = await getOptionBool('home_show_announcement', true);
     return reply.view('home', {
       ...base,
-      announcementHtml: renderMarkdown(await getOptionLocalized('announcement', base.locale)),
+      announcementHtml: showAnnouncement ? renderMarkdown(await getOptionLocalized('announcement', base.locale)) : '',
       homePicUrl,
       recentTextures: recent.items,
       homeLayout,

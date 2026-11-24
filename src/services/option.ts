@@ -20,6 +20,7 @@ const DEFAULTS: Record<string, string> = {
   custom_js: '',
   favicon_url: '',
   home_pic_url: '',
+  home_show_announcement: 'true',
   content_policy: '',
   textures_description_limit: '0',
 

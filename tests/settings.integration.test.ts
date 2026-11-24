@@ -15,7 +15,7 @@ test('personalization settings persist and reach localized public pages', { skip
     'announcement', 'announcement_zh_CN', 'announcement_en',
     'site_name', 'site_name_zh_CN', 'site_name_en',
     'site_description', 'site_description_zh_CN', 'site_description_en',
-    'home_layout', 'local_login_enabled', 'ygg_connect_server_url',
+    'home_layout', 'home_show_announcement', 'local_login_enabled', 'ygg_connect_server_url',
     'player_name_rule', 'custom_player_name_regexp', 'player_name_length_min', 'player_name_length_max',
     'plugins_enabled', 'max_players_per_user', 'score_per_player',
     'sign_after_zero', 'sign_gap_time',
@@ -86,6 +86,26 @@ test('personalization settings persist and reach localized public pages', { skip
           assert.ok(!userPage.includes(other), '/user: ' + locale);
         }
       }
+    });
+
+    await t.test('homepage announcement visibility saves independently of its text and the dashboard', async () => {
+      const setVisibility = async (visible: boolean) => {
+        const response = await app.inject({
+          method: 'POST', url: '/admin/settings/announcements', headers: { cookie },
+          payload: { csrf, settings_form: 'announcement-visibility', home_show_announcement: String(visible), announcement_zh_CN: 'Unrelated' },
+        });
+        assert.equal(response.statusCode, 303);
+        assert.equal(response.headers.location, '/admin/settings/announcements?saved=1');
+        assert.equal(await getOption('home_show_announcement'), String(visible));
+      };
+      await setVisibility(false);
+      assert.doesNotMatch(await page('/', 'zh_CN'), /id="announcement-title"/);
+      assert.doesNotMatch(await page('/', 'en'), /id="announcement-title"/);
+      assert.match(await page('/user', 'zh_CN', true), /中文公告测试/);
+      assert.match(await page('/admin/settings/announcements', 'zh_CN', true), /name="home_show_announcement"[\s\S]*?<option value="false" selected/);
+      await setVisibility(true);
+      assert.match(announcement(await page('/', 'zh_CN')), /中文公告测试/);
+      assert.match(announcement(await page('/', 'en')), /English announcement fixture/);
     });
 
     await t.test('blank language overrides use the configured default before English fallback', async () => {
