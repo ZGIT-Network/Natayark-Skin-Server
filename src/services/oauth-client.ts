@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getOption, setOption } from './option.js';
+import { getOption } from './option.js';
 import { query, queryOne, exec, nowString, transaction } from '../db.js';
 import { tokenHash } from './session.js';
 
@@ -45,19 +45,27 @@ export function validateProvider(provider: OAuthProviderConfig): boolean {
   }
   return !provider.tokenAuthMethod || ['client_secret_post', 'client_secret_basic', 'none'].includes(provider.tokenAuthMethod);
 }
-export async function loadProviders(): Promise<OAuthProviderConfig[]> {
-  const raw = await getOption('oauth_providers', '');
+export function providersWithPresets(configured: OAuthProviderConfig[]): OAuthProviderConfig[] {
+  const providers = [...configured];
+  if (!providers.some(p => p.key === 'natayarkid') && process.env.NYKID_KEY && process.env.NYKID_SECRET) providers.push(NATAYARK_ID_PRESET);
+  if (!providers.some(p => p.key === 'live') && process.env.LIVE_KEY && process.env.LIVE_SECRET) providers.push(MICROSOFT_LIVE_PRESET);
+  return providers;
+}
+
+export function readProviders(raw: string): OAuthProviderConfig[] {
   try {
     const parsed = raw ? JSON.parse(raw) : [];
-    const providers = Array.isArray(parsed) ? parsed.filter(validateProvider) : [];
-    if (!providers.some((p: OAuthProviderConfig) => p.key === 'natayarkid') && process.env.NYKID_KEY && process.env.NYKID_SECRET) providers.push(NATAYARK_ID_PRESET);
-    if (!providers.some((p: OAuthProviderConfig) => p.key === 'live') && process.env.LIVE_KEY && process.env.LIVE_SECRET) providers.push(MICROSOFT_LIVE_PRESET);
-    return providers;
+    return providersWithPresets(Array.isArray(parsed) ? parsed.filter(validateProvider) : []);
   } catch { return []; }
 }
-export async function saveProviders(providers: OAuthProviderConfig[]): Promise<void> {
-  if (!Array.isArray(providers) || !providers.every(validateProvider) || new Set(providers.map(p => p.key)).size !== providers.length) throw new Error('Invalid OAuth provider configuration');
-  await setOption('oauth_providers', JSON.stringify(providers));
+
+export async function loadProviders(): Promise<OAuthProviderConfig[]> {
+  return readProviders(await getOption('oauth_providers', ''));
+}
+
+export function validProviderList(providers: unknown): providers is OAuthProviderConfig[] {
+  return Array.isArray(providers) && providers.every(validateProvider)
+    && new Set(providers.map(provider => provider.key)).size === providers.length;
 }
 export async function findProvider(key: string): Promise<OAuthProviderConfig | null> {
   return (await loadProviders()).find(p => p.key === key) ?? null;

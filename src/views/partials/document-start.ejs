@@ -1,0 +1,6 @@
+<!DOCTYPE html>
+<html lang="<%= typeof htmlLang === 'undefined' ? 'zh-CN' : htmlLang %>" class="<%= typeof darkMode !== 'undefined' && darkMode ? 'dark' : '' %>">
+<head>
+  <%- include('head') %>
+</head>
+<body class="<%= bodyClass %>" data-page-shell="<%= shell %>" data-user-id="<%= pageUserId %>">

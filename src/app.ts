@@ -8,6 +8,8 @@ import view from '@fastify/view';
 import ejs from 'ejs';
 import { config, isDev } from './config.js';
 import { registerWebRoutes } from './routes/web.js';
+import { registerAdminRoutes } from './routes/admin.js';
+import { registerAdminSettingsRoutes } from './routes/admin-settings.js';
 import { registerApiRoutes } from './routes/api.js';
 import { registerYggdrasilRoutes, YggdrasilError } from './routes/yggdrasil.js';
 import { registerOidcRoutes } from './routes/oidc.js';
@@ -33,6 +35,7 @@ import { registerUploadLimits, MAX_UPLOAD_BYTES } from './services/upload-limits
 import { collectTextureGarbage } from './services/texture-files.js';
 import { boundedEnv } from './services/work-limit.js';
 import { registerSecurityHeaders } from './services/security-headers.js';
+import { navigationGroups } from './ui/navigation.js';
 
 
 export async function createApp() {
@@ -118,7 +121,7 @@ app.get('/favicon.ico', (_request, reply) => reply.sendFile('favicon.ico', path.
 await app.register(view, {
   engine: { ejs },
   root: path.join(ROOT_DIR, 'src', 'views'),
-  defaultContext: { icon, maskUuid },
+  defaultContext: { icon, maskUuid, navigationGroups },
   includeViewExtension: true,
 });
 
@@ -188,6 +191,8 @@ await registerOidcRoutes(app);
 await registerApiRoutes(app);
 await registerCompatRoutes(app, handlers);
 await registerWebRoutes(app);
+await registerAdminRoutes(app);
+await registerAdminSettingsRoutes(app);
 await registerManagementRoutes(app, handlers);
 
 

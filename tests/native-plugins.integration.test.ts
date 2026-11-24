@@ -53,7 +53,7 @@ test('original enabled native plugins: batch import, quote, menus, proxy and CDN
    const page=await app.inject({url:'/user',headers});assert.equal(page.statusCode,200);
    const sidebar=page.body.slice(page.body.indexOf('<aside class="sidebar"'),page.body.indexOf('</aside>'));
    assert.ok(!sidebar.includes('href="/user/applications"'));
-   const topbar=page.body.slice(page.body.indexOf('<header class="topbar">'),page.body.indexOf('</header>'));
+   const topbar=page.body.slice(page.body.indexOf('<header class="topbar"'),page.body.indexOf('</header>'));
    const content=page.body.slice(page.body.indexOf('<main class="page"'),page.body.indexOf('</main>'));
    assert.match(topbar,/data-site-quote/);assert.doesNotMatch(content,/data-site-quote/);
    const quote=await app.inject({url:'/user/quote',headers});assert.equal(quote.json().text,'本地验收一言');assert.equal(quote.json().stale,false);
@@ -81,7 +81,7 @@ test('original enabled native plugins: batch import, quote, menus, proxy and CDN
    await setOption('recaptcha_secretkey','fixture-secret');await setOption('recaptcha_sitekey','fixture-site');await setOption('recaptcha_verify_url',base+'/recaptcha');
    assert.equal(await verifyCaptcha('fixture-sid','valid','198.51.100.1'),true);assert.equal(await verifyCaptcha('fixture-sid','invalid','198.51.100.1'),false);assert.equal(await verifyCaptcha('fixture-sid','wrong-host','198.51.100.1'),false);
    await setOption('recaptcha_verify_url',base+'/unavailable');assert.equal(await verifyCaptcha('fixture-sid','valid','198.51.100.1'),false);
-   await exec('UPDATE users SET permission=2 WHERE uid=?',[uid]);const page=await app.inject({url:'/admin/settings',headers});assert.equal(page.statusCode,200);assert.doesNotMatch(page.body,/fixture-secret/);
+   await exec('UPDATE users SET permission=2 WHERE uid=?',[uid]);const page=await app.inject({url:'/admin/settings/accounts',headers});assert.equal(page.statusCode,200);assert.doesNotMatch(page.body,/fixture-secret/);
    const csrf=/name="csrf" value="([^"]+)"/.exec(page.body)![1];
    const save=await app.inject({method:'POST',url:'/admin/settings',headers,payload:{csrf,recaptcha_sitekey:'fixture-site',recaptcha_secretkey:''}});assert.equal(save.statusCode,302);assert.equal(await getOption('recaptcha_secretkey'),'fixture-secret');
    const invisible=await app.inject({method:'POST',url:'/admin/settings',headers,payload:{csrf,recaptcha_sitekey:'fixture-site',recaptcha_secretkey:'',recaptcha_invisible:'true'}});assert.equal(invisible.statusCode,302);assert.equal(await getOption('recaptcha_invisible'),'true');

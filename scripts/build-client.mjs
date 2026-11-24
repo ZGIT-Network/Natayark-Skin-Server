@@ -6,12 +6,13 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
 const bundles = [
-  { entry: 'site-entry', output: 'site', format: 'iife' },
-  { entry: 'skinview-entry', output: 'skinview3d', format: 'esm' },
+  { entry: 'site', output: 'vendor/site.js', format: 'iife' },
+  { entry: 'skinview-entry', output: 'vendor/skinview3d.js', format: 'esm' },
+  { entry: 'captcha', output: 'js/captcha.js', format: 'iife' },
 ];
 await Promise.all(bundles.map(({ entry, output, format }) => esbuild.build({
-  entryPoints: [path.join(root, 'public', 'js', `${entry}.js`)],
-  outfile: path.join(root, 'public', 'vendor', `${output}.js`),
+  entryPoints: [path.join(root, 'src', 'client', entry + '.js')],
+  outfile: path.join(root, 'public', output),
   bundle: true,
   minify: true,
   format,

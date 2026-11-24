@@ -57,8 +57,16 @@ test('personalization settings persist and reach localized public pages', { skip
     };
 
     await t.test('localized announcement fields save and reload without hiding legacy values', async () => {
-      await post({ announcement: 'Default announcement fixture', announcement_zh_CN: '中文公告测试', announcement_en: 'English announcement fixture' });
-      const reloaded = await page('/admin/settings', 'zh_CN', true);
+      const siteName = await getOption('site_name');
+      const response = await app.inject({
+        method: 'POST', url: '/admin/settings/announcements', headers: { cookie },
+        payload: { csrf, settings_form: 'announcements', site_name: 'Unrelated', announcement: 'Default announcement fixture', announcement_zh_CN: '中文公告测试', announcement_en: 'English announcement fixture' },
+      });
+      assert.equal(response.statusCode, 303);
+      assert.equal(response.headers.location, '/admin/settings/announcements?saved=1');
+      assert.equal(await getOption('site_name'), siteName);
+      const reloaded = await page('/admin/settings/announcements', 'zh_CN', true);
+      assert.doesNotMatch(reloaded, /name="site_name"/);
       for (const [key, value] of Object.entries({ announcement: 'Default announcement fixture', announcement_zh_CN: '中文公告测试', announcement_en: 'English announcement fixture' })) {
         assert.equal(await getOption(key), value);
         assert.match(reloaded, new RegExp('<textarea[^>]*name="' + key + '"[^>]*>' + value + '</textarea>'));
@@ -133,7 +141,7 @@ test('personalization settings persist and reach localized public pages', { skip
         const configured = 'https://issuer.example.test';
         await post({ ygg_connect_server_url: configured });
         assert.equal(await getOption('ygg_connect_server_url'), configured);
-        assert.match(await page('/admin/settings', 'zh_CN', true), /name="ygg_connect_server_url" value="https:\/\/issuer\.example\.test"/);
+        assert.match(await page('/admin/settings/yggdrasil', 'zh_CN', true), /name="ygg_connect_server_url" value="https:\/\/issuer\.example\.test"/);
         const discovery = await app.inject('/.well-known/openid-configuration');
         assert.equal(discovery.statusCode, 200);
         assert.equal(discovery.json().issuer, configured);
@@ -149,7 +157,7 @@ test('personalization settings persist and reach localized public pages', { skip
         config.oidcIssuer = 'https://environment.example.test';
         await post({ ygg_connect_server_url: configured });
         assert.equal((await app.inject('/.well-known/openid-configuration')).json().issuer, config.oidcIssuer);
-        assert.match(await page('/admin/settings', 'zh_CN', true), /name="ygg_connect_server_url" value="https:\/\/environment\.example\.test" disabled/);
+        assert.match(await page('/admin/settings/yggdrasil', 'zh_CN', true), /name="ygg_connect_server_url" value="https:\/\/environment\.example\.test" disabled/);
       } finally { config.oidcIssuer = originalIssuer; }
     });
 

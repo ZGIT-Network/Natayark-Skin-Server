@@ -354,6 +354,4 @@ function mount() {
   };
 }
 
-window.SkinPreviews = { mount, unmount };
-mount();
-window.addEventListener('pagehide', event => { if (!event.persisted) unmount(); });
+export const SkinPreviews = { mount, unmount };

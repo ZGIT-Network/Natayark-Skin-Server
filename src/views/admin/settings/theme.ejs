@@ -1,0 +1,58 @@
+<div class="card-header">
+  <div>
+    <h3 class="card-title"><%= t('settings.theme-title') %></h3>
+    <p class="card-description"><%= t('settings.theme-description') %></p>
+  </div>
+</div>
+<div class="card-content space-y-5">
+  <div class="palette-presets" aria-label="<%= t('settings.palettes') %>">
+    <% for (const palette of palettes) { %>
+    <button type="button" class="palette-preset" data-palette-primary="<%= palette.light %>" data-palette-dark="<%= palette.dark %>" data-palette-background="<%= palette.background %>" data-palette-night="<%= palette.night %>">
+      <span style="background:<%= palette.light %>" aria-hidden="true"></span><%= t('settings.palette.' + palette.id) %>
+    </button>
+    <% } %>
+  </div>
+  <div class="settings-fields">
+    <% for (const key of ['theme_primary', 'theme_primary_dark', 'theme_background', 'theme_background_dark']) { %>
+    <label class="field">
+      <span class="label"><%= t('settings.field.' + key) %></span>
+      <span class="color-field">
+        <input type="color" name="<%= key %>" value="<%= appearance[key] %>">
+        <code data-color-value="<%= key %>"><%= appearance[key] %></code>
+      </span>
+    </label>
+    <% } %>
+    <label class="field">
+      <span class="label"><%= t('settings.field.theme_default_mode') %></span>
+      <span class="select-wrap">
+        <select class="select" name="theme_default_mode">
+          <% for (const mode of ['system', 'light', 'dark']) { %>
+          <option value="<%= mode %>"<% if (appearance.theme_default_mode === mode) { %> selected<% } %>><%= t('theme.' + mode) %></option>
+          <% } %>
+        </select>
+      </span>
+    </label>
+    <label class="field">
+      <span class="label"><%= t('settings.field.theme_radius') %></span>
+      <span class="select-wrap">
+        <select class="select" name="theme_radius">
+          <% for (const preset of radiusPresets) { %>
+          <option value="<%= preset.key %>" data-radius="<%= preset.pixels %>"<% if (appearance.theme_radius === preset.key) { %> selected<% } %>><%= t('settings.radius.' + preset.key) %> ? <%= preset.pixels %>px</option>
+          <% } %>
+        </select>
+      </span>
+    </label>
+  </div>
+  <div class="appearance-samples">
+    <% for (const mode of ['light', 'dark']) { %>
+    <div class="appearance-sample" data-color-sample="<%= mode %>">
+      <div class="sample-nav"><%- icon('shirt') %><%= siteName %></div>
+      <div class="sample-body">
+        <strong><%= t('theme.' + mode) %></strong>
+        <p><%= t('settings.theme-sample') %></p>
+        <button type="button" tabindex="-1"><%= t('general.user-center') %></button>
+      </div>
+    </div>
+    <% } %>
+  </div>
+</div>

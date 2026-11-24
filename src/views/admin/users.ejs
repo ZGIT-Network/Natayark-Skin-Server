@@ -18,7 +18,14 @@
         <tr data-admin-user="<%= u.uid %>">
           <td><code class="text-xs"><%= u.uid %></code></td>
           <td class="max-w-48 truncate"><%= u.email %></td>
-          <td class="max-w-36 truncate"><%= u.nickname %></td>
+          <td>
+            <div class="max-w-40 truncate"><%= u.nickname %></div>
+            <div class="admin-related-actions">
+              <a class="admin-related-link" href="/admin/players?keyword=uid%3A<%= u.uid %>"><%= t('admin.players') %></a>
+              <a class="admin-related-link" href="/admin/closet/<%= u.uid %>"><%= t('general.my-closet') %></a>
+              <a class="admin-related-link" href="/admin/textures?uploader=<%= u.uid %>"><%= t('admin.textures') %></a>
+            </div>
+          </td>
           <td><%= u.score %></td>
           <td>
             <span class="select-wrap w-28">
@@ -39,7 +46,6 @@
           </td>
           <td class="whitespace-nowrap text-xs text-muted-foreground"><%= u.register_at %></td>
           <td class="text-right whitespace-nowrap">
-            <a class="btn btn-ghost btn-xs" href="/admin/closet/<%= u.uid %>">衣柜</a>
             <button type="button" class="btn btn-outline btn-xs" data-action="admin-edit-user" data-uid="<%= u.uid %>" data-email="<%= u.email %>" data-nickname="<%= u.nickname %>" data-score="<%= u.score %>">编辑</button>
             <button type="button" class="btn btn-ghost btn-xs text-destructive hover:bg-destructive/10 hover:text-destructive" data-action="admin-delete-user" data-uid="<%= u.uid %>"><%- icon('trash-2') %></button>
           </td>

@@ -1,311 +1,60 @@
-<%- include('../partials/layout-user-top', { title: t('general.customize'), scope: 'admin', pageDescription: t('admin.settings-description') }) %>
+<%- include('../partials/layout-user-top', { heading: t('admin.settings'), scope: 'admin' }) %>
 
-<% if (saved) { %>
-<div class="alert alert-success mb-5" role="status" data-feedback-message="已保存。">
-  <%- icon('circle-check') %>
-  <div>已保存。</div>
-</div>
-<% } %>
-<% if (error) { %>
-<%
-  const errors = {
-    'providers-json': '第三方登录配置不是有效的 JSON。',
-    'providers-invalid': '第三方登录配置无效：请检查 key、显示名称、端点与客户端凭据。',
-    'local-login-required': '关闭邮箱密码登录前，至少需要配置一个第三方登录方式。',
-    'appearance-invalid': '外观设置无效，请检查颜色、首页样式和图片地址。',
-    'description-limit': '描述字数上限必须是 0–65535 之间的整数。',
-    'recaptcha-invalid':'reCAPTCHA 需要有效的 Site key 和 Secret key；留空 Site key 使用本站图片验证码。',
-    'player-limit':'角色上限必须是 0–1000000 之间的整数；0 表示不设固定上限。',
-    'verification-reward':'正版验证奖励必须是 0–2147483647 之间的整数。',
-    'plugins-invalid':'现有插件开关配置格式无效，未修改角色模式。',
-    'oidc-issuer':'OIDC Issuer 必须是完整的 HTTP(S) 地址，不能包含登录凭据、查询参数或片段。',
-  };
-%>
-<div class="alert alert-destructive mb-5" role="alert">
-  <%- icon('alert-triangle') %>
-  <div><%= errors[error] || '保存失败，请检查配置。' %></div>
-</div>
-<% } %>
-
-<div class="tabs tabs-vertical" data-tabs>
-  <div class="tabs-list" role="tablist" aria-orientation="vertical">
-    <button type="button" class="tab-trigger" data-tab="basic" data-tab-hash role="tab">基本信息</button>
-    <button type="button" class="tab-trigger" data-tab="appearance" data-tab-hash role="tab"><%- icon('paintbrush') %>外观与首页</button>
-    <button type="button" class="tab-trigger" data-tab="register" role="tab">注册与角色</button>
-    <button type="button" class="tab-trigger" data-tab="score" role="tab">积分经济</button>
-    <button type="button" class="tab-trigger" data-tab="ygg" role="tab">Yggdrasil / OIDC</button>
-    <button type="button" class="tab-trigger" data-tab="oauth" role="tab">第三方登录</button>
-  </div>
-
-  <div class="min-w-0">
-    <form method="post" action="/admin/settings" id="settings-form">
-      <input type="hidden" name="csrf" value="<%= csrf %>">
-
-      <div class="tab-panel" data-tab-panel="basic">
-        <section class="card">
-          <div class="card-header"><div><h2 class="card-title">基本信息</h2></div></div>
-          <div class="card-content grid gap-4 sm:grid-cols-2">
-            <label class="field">
-              <span class="label">站点名称（默认）</span>
-              <input class="input" name="site_name" value="<%= values.site_name %>">
-            </label>
-            <label class="field">
-              <span class="label">站点 URL</span>
-              <input class="input" name="site_url" value="<%= values.site_url %>" <%= siteUrlLocked ? 'disabled' : '' %>>
-              <span class="field-hint"><%= siteUrlLocked ? '当前由 PUBLIC_ORIGIN 环境变量指定；请修改环境变量并重启服务。' : '包含协议，结尾不要加斜杠。' %></span>
-            </label>
-            <label class="field">
-              <span class="label">站点名称 · 简体中文</span>
-              <input class="input" name="site_name_zh_CN" value="<%= values.site_name_zh_CN %>" placeholder="<%= values.site_name %>">
-            </label>
-            <label class="field">
-              <span class="label">站点名称 · English</span>
-              <input class="input" name="site_name_en" value="<%= values.site_name_en %>" placeholder="<%= values.site_name %>">
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点描述（默认）</span>
-              <input class="input" name="site_description" value="<%= values.site_description %>">
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点描述 · 简体中文</span>
-              <input class="input" name="site_description_zh_CN" value="<%= values.site_description_zh_CN %>" placeholder="<%= values.site_description %>">
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点描述 · English</span>
-              <input class="input" name="site_description_en" value="<%= values.site_description_en %>" placeholder="<%= values.site_description %>">
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">页脚版权与备案信息（支持 HTML）</span>
-              <textarea class="textarea" name="copyright_text" rows="4" placeholder="填写运营方版权、备案号及链接；也可以留空"><%= values.copyright_text %></textarea>
-              <span class="field-hint">此处内容由站点自行定义，留空时不显示。项目署名 Powered by Natayark Skin Server 会单独保留。</span>
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点公告（默认，Markdown）</span>
-              <textarea class="textarea" name="announcement" rows="6"><%= values.announcement %></textarea>
-              <span class="field-hint">显示在首页和用户中心。对应语言的公告优先，留空使用默认公告；默认也为空时回退到英文公告。</span>
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点公告 · 简体中文（Markdown）</span>
-              <textarea class="textarea" name="announcement_zh_CN" rows="6"><%= values.announcement_zh_CN %></textarea>
-              <span class="field-hint">留空使用默认公告。</span>
-            </label>
-            <label class="field sm:col-span-2">
-              <span class="label">站点公告 · English（Markdown）</span>
-              <textarea class="textarea" name="announcement_en" rows="6"><%= values.announcement_en %></textarea>
-              <span class="field-hint">Leave empty to use the default announcement.</span>
-            </label>
-            <label class="field"><span class="label">材质描述字数上限</span><input class="input" name="textures_description_limit" type="number" min="0" max="65535" value="<%= values.textures_description_limit %>"><span class="field-hint">0 表示不额外限制字符数；实际容量取决于当前描述列。</span></label>
-            <label class="field sm:col-span-2"><span class="label">上传内容政策（Markdown）</span><textarea class="textarea" name="content_policy" rows="4" placeholder="可说明版权、内容范围及使用规则；留空则不展示。"><%= values.content_policy %></textarea></label>
-          </div>
-          <div class="card-footer"><button type="submit" class="btn btn-primary">保存设置</button></div>
-        </section>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="register" hidden>
-        <section class="card">
-          <div class="card-header"><div><h2 class="card-title">注册与角色</h2></div></div>
-          <div class="card-content grid gap-4 sm:grid-cols-2">
-            <label class="field"><span class="label">单角色模式</span><span class="select-wrap"><select class="select" name="single_player_limit"><option value="true" <%= singlePlayerMode?'selected':'' %>>开启 · 每人一个角色</option><option value="false" <%= !singlePlayerMode?'selected':'' %>>关闭 · 允许多个角色</option></select></span><span class="field-hint">兼容原 single-player-limit 插件开关；已有角色不自动删除。开启时优先限制为 1 个。</span></label>
-            <label class="field"><span class="label">每个用户的角色上限</span><input class="input" type="number" min="0" max="1000000" step="1" name="max_players_per_user" value="<%= values.max_players_per_user %>"><span class="field-hint">0 不设固定上限；创建角色仍受积分限制。多角色上限需同时关闭单角色模式。</span></label>
-            <label class="field">
-              <span class="label">角色名规则</span>
-              <span class="select-wrap">
-                <select class="select" name="player_name_rule">
-                  <% for (const [v, l] of [['official','official（仅字母数字下划线）'],['cjk','cjk（含中文）'],['utf8','utf8（宽松）'],['custom','custom（自定义正则）']]) { %>
-                  <option value="<%= v %>" <%= values.player_name_rule === v ? 'selected' : '' %>><%= l %></option>
-                  <% } %>
-                </select>
-              </span>
-            </label>
-            <label class="field">
-              <span class="label">自定义角色名正则</span>
-              <input class="input" name="custom_player_name_regexp" value="<%= values.custom_player_name_regexp %>">
-            </label>
-            <label class="field">
-              <span class="label">角色名最短长度</span>
-              <input class="input" name="player_name_length_min" type="number" value="<%= values.player_name_length_min %>">
-            </label>
-            <label class="field">
-              <span class="label">角色名最长长度</span>
-              <input class="input" name="player_name_length_max" type="number" value="<%= values.player_name_length_max %>">
-            </label>
-            <label class="field">
-              <span class="label">注册时同时创建角色</span>
-              <span class="select-wrap">
-                <select class="select" name="register_with_player_name">
-                  <option value="true" <%= values.register_with_player_name === 'true' ? 'selected' : '' %>>是</option>
-                  <option value="false" <%= values.register_with_player_name !== 'true' ? 'selected' : '' %>>否</option>
-                </select>
-              </span>
-            </label>
-            <label class="field">
-              <span class="label">每 IP 注册上限</span>
-              <input class="input" name="regs_per_ip" type="number" value="<%= values.regs_per_ip %>">
-            </label>
-            <label class="field"><span class="label">reCAPTCHA v2 Site key</span><input class="input" name="recaptcha_sitekey" value="<%= values.recaptcha_sitekey %>" autocomplete="off"><span class="field-hint">留空使用本站图片验证码；注册、找回密码和连续登录失败时验证。</span></label>
-            <label class="field"><span class="label">reCAPTCHA Secret key</span><input class="input" type="password" name="recaptcha_secretkey" placeholder="<%= recaptchaConfigured ? '已配置，留空保持不变' : 'Secret key' %>" autocomplete="new-password"><span class="field-hint">服务端密钥不会显示在页面中。</span></label>
-            <label class="field"><span class="label"><%= t('captcha.mode') %></span><span class="select-wrap"><select class="select" name="recaptcha_invisible"><option value="false" <%= values.recaptcha_invisible!=='true'&&values.recaptcha_invisible!=='1'?'selected':'' %>><%= t('captcha.checkbox') %></option><option value="true" <%= values.recaptcha_invisible==='true'||values.recaptcha_invisible==='1'?'selected':'' %>><%= t('captcha.invisible') %></option></select></span><span class="field-hint"><%= t('captcha.mode-help') %></span></label>
-            <label class="field">
-              <span class="label">注册初始积分</span>
-              <input class="input" name="user_initial_score" type="number" value="<%= values.user_initial_score %>">
-            </label>
-            <label class="field">
-              <span class="label">需要邮箱验证</span>
-              <span class="select-wrap">
-                <select class="select" name="require_verification">
-                  <option value="0" <%= values.require_verification === '0' ? 'selected' : '' %>>关闭</option>
-                  <option value="1" <%= values.require_verification !== '0' ? 'selected' : '' %>>开启</option>
-                </select>
-              </span>
-            </label>
-          </div>
-          <div class="card-footer"><button type="submit" class="btn btn-primary">保存设置</button></div>
-        </section>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="score" hidden>
-        <section class="card">
-          <div class="card-header"><div><h2 class="card-title">积分经济</h2></div></div>
-          <div class="card-content grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <label class="field"><span class="label">创建角色消耗</span><input class="input" name="score_per_player" type="number" value="<%= values.score_per_player %>"></label>
-            <label class="field"><span class="label">首次正版验证奖励</span><input class="input" name="mojang_verification_score_award" type="number" min="0" max="2147483647" step="1" value="<%= values.mojang_verification_score_award %>"><span class="field-hint">仅在首次验证成功时发放，重复验证不重复奖励。</span></label>
-            <label class="field"><span class="label">公开材质 / KB</span><input class="input" name="score_per_storage" type="number" value="<%= values.score_per_storage %>"></label>
-            <label class="field"><span class="label">私有材质 / KB</span><input class="input" name="private_score_per_storage" type="number" value="<%= values.private_score_per_storage %>"></label>
-            <label class="field"><span class="label">衣柜单件消耗</span><input class="input" name="score_per_closet_item" type="number" value="<%= values.score_per_closet_item %>"></label>
-            <label class="field"><span class="label">首次内容上传奖励</span><input class="input" name="score_award_per_texture" type="number" value="<%= values.score_award_per_texture %>"></label>
-            <label class="field"><span class="label">每人每日上传奖励次数</span><input class="input" name="upload_reward_daily_limit" type="number" min="0" max="10000" value="<%= values.upload_reward_daily_limit || '10' %>"><span class="text-muted">0 表示不发放；相同像素内容只奖励一次，删除后不会重置。</span></label>
-            <label class="field"><span class="label">被他人收藏奖励</span><input class="input" name="score_award_per_like" type="number" value="<%= values.score_award_per_like %>"></label>
-            <label class="field"><span class="label">提交举报积分变动</span><input class="input" name="reporter_score_modification" type="number" value="<%= values.reporter_score_modification %>"><span class="field-hint">正数为奖励，负数为扣除；最终按审核结果结算。</span></label>
-            <label class="field"><span class="label">举报采纳额外奖励</span><input class="input" name="reporter_reward_score" type="number" value="<%= values.reporter_reward_score %>"></label>
-            <label class="field"><span class="label">签到积分（min,max）</span><input class="input" name="sign_score" value="<%= values.sign_score %>"></label>
-            <label class="field">
-              <span class="label">删除公开材质时扣回上传奖励</span>
-              <span class="select-wrap">
-                <select class="select" name="take_back_scores_after_deletion">
-                  <option value="true" <%= values.take_back_scores_after_deletion === 'true' ? 'selected' : '' %>>是</option>
-                  <option value="false" <%= values.take_back_scores_after_deletion !== 'true' ? 'selected' : '' %>>否</option>
-                </select>
-              </span>
-            </label>
-            <label class="field"><span class="label">移除材质时返还储存 / 收藏费用</span><span class="select-wrap"><select class="select" name="return_score"><option value="1" <%= ['true','1'].includes(values.return_score) ? 'selected' : '' %>>是</option><option value="0" <%= !['true','1'].includes(values.return_score) ? 'selected' : '' %>>否</option></select></span></label>
-            <label class="field"><span class="label">签到重置方式</span><span class="select-wrap"><select class="select" name="sign_after_zero"><option value="true" <%= ['true','1'].includes(values.sign_after_zero) ? 'selected' : '' %>>每天零点重置</option><option value="false" <%= !['true','1'].includes(values.sign_after_zero) ? 'selected' : '' %>>按小时计时</option></select></span></label>
-            <label class="field"><span class="label">签到间隔（小时）</span><input class="input" name="sign_gap_time" type="number" min="0" value="<%= values.sign_gap_time %>"></label>
-          </div>
-          <div class="card-footer"><button type="submit" class="btn btn-primary">保存设置</button></div>
-        </section>
-      </div>
-
-      <div class="tab-panel" data-tab-panel="ygg" hidden>
-        <section class="card">
-          <div class="card-header"><div><h2 class="card-title">Yggdrasil / OIDC</h2><p class="card-description">启动器登录与 Yggdrasil Connect 提供方配置。</p></div></div>
-          <div class="card-content grid gap-4 sm:grid-cols-2">
-            <label class="field">
-              <span class="label">UUID 算法</span>
-              <span class="select-wrap">
-                <select class="select" name="ygg_uuid_algorithm">
-                  <option value="v3" <%= values.ygg_uuid_algorithm === 'v3' ? 'selected' : '' %>>v3（离线 UUID）</option>
-                  <option value="v4" <%= values.ygg_uuid_algorithm === 'v4' ? 'selected' : '' %>>v4（随机）</option>
-                </select>
-              </span>
-              <span class="field-hint">已有角色不受影响。</span>
-            </label>
-            <label class="field">
-              <span class="label">经典认证服务</span>
-              <span class="select-wrap">
-                <select class="select" name="ygg_disable_authserver">
-                  <option value="false" <%= values.ygg_disable_authserver !== 'true' ? 'selected' : '' %>>启用</option>
-                  <option value="true" <%= values.ygg_disable_authserver === 'true' ? 'selected' : '' %>>禁用</option>
-                </select>
-              </span>
-              <span class="field-hint">禁用后启动器只能通过 OIDC 设备码登录。</span>
-            </label>
-            <label class="field"><span class="label">访问令牌有效期（秒）</span><input class="input" name="ygg_token_expire_1" type="number" value="<%= values.ygg_token_expire_1 %>"></label>
-            <label class="field"><span class="label">令牌可刷新窗口（秒）</span><input class="input" name="ygg_token_expire_2" type="number" value="<%= values.ygg_token_expire_2 %>"></label>
-            <label class="field"><span class="label">每用户令牌上限</span><input class="input" name="ygg_tokens_limit" type="number" value="<%= values.ygg_tokens_limit %>"></label>
-            <label class="field"><span class="label">批量查询角色上限</span><input class="input" name="ygg_search_profile_max" type="number" value="<%= values.ygg_search_profile_max %>"></label>
-            <label class="field"><span class="label">皮肤域名</span><input class="input" name="ygg_skin_domain" value="<%= values.ygg_skin_domain %>"><span class="field-hint">逗号分隔，留空表示使用站点域名。</span></label>
-            <label class="field"><span class="label">OIDC Issuer</span><input class="input" name="ygg_connect_server_url" value="<%= oidcIssuerOverride || values.ygg_connect_server_url %>" <%= oidcIssuerOverride ? 'disabled' : '' %>><span class="field-hint"><%= oidcIssuerOverride ? '当前由 OIDC_ISSUER 环境变量指定；请修改环境变量并重启服务。' : '留空表示使用站点 URL。修改后，客户端需使用新的 Issuer。' %></span></label>
-            <label class="field"><span class="label">公用应用 Client ID</span><input class="input" name="ygg_shared_client_id" value="<%= values.ygg_shared_client_id %>"><span class="field-hint">留空禁用。</span></label>
-            <label class="field"><span class="label">设备码有效期（秒）</span><input class="input" name="yggc_device_code_expire" type="number" value="<%= values.yggc_device_code_expire %>"></label>
-            <label class="field"><span class="label">材质上传上限（KB）</span><input class="input" name="max_upload_file_size" type="number" value="<%= values.max_upload_file_size %>"></label>
-            <label class="field">
-              <span class="label">允许下载原文件</span>
-              <span class="select-wrap">
-                <select class="select" name="allow_downloading_texture">
-                  <option value="0" <%= values.allow_downloading_texture !== '1' ? 'selected' : '' %>>关闭</option>
-                  <option value="1" <%= values.allow_downloading_texture === '1' ? 'selected' : '' %>>开启</option>
-                </select>
-              </span>
-            </label>
-          </div>
-          <div class="card-footer"><button type="submit" class="btn btn-primary">保存设置</button></div>
-        </section>
-      </div>
-    </form>
-
-    <%- include('appearance') %>
-
-    <div class="tab-panel" data-tab-panel="oauth" hidden>
-      <section class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">登录方式</h2>
-            <p class="card-description">关闭邮箱密码登录后，用户只能通过第三方账号进入本站。</p>
-          </div>
-        </div>
-        <div class="card-content">
-          <form method="post" action="/admin/settings" class="flex flex-wrap items-center gap-3">
-            <input type="hidden" name="csrf" value="<%= csrf %>">
-            <input type="hidden" name="local_login_enabled" id="local-login-value" value="<%= values.local_login_enabled === 'false' ? 'false' : 'true' %>">
-            <label class="switch" data-switch data-switch-target="#local-login-value">
-              <input type="checkbox" <%= values.local_login_enabled !== 'false' ? 'checked' : '' %> aria-label="允许邮箱密码登录">
-            </label>
-            <div class="min-w-0 flex-1">
-              <div class="text-sm font-medium">允许邮箱密码登录</div>
-              <div class="text-xs text-muted-foreground">关闭前请确保至少配置了一个第三方登录方式。</div>
-            </div>
-            <button type="submit" class="btn btn-outline">保存登录方式</button>
-          </form>
-        </div>
-      </section>
-
-      <section class="card mt-5">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">第三方 OAuth 客户端</h2>
-            <p class="card-description">密钥支持 <code class="rounded bg-muted px-1 py-0.5 text-xs">${ENV_VAR}</code> 环境变量引用。</p>
-          </div>
-        </div>
-        <div class="card-content">
-          <% if (providers.length) { %>
-          <div class="mb-4 grid gap-2">
-            <% for (const provider of providers) { %>
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-              <div class="min-w-0">
-                <div class="text-sm font-medium"><%= provider.displayName %> <span class="font-mono text-xs text-muted-foreground"><%= provider.key %></span></div>
-                <div class="truncate text-xs text-muted-foreground">回调：<%= siteUrl %>/auth/login/<%= provider.key %>/callback</div>
-              </div>
-              <span class="badge badge-success">已启用</span>
-            </div>
-            <% } %>
-          </div>
-          <% } %>
-
-          <form method="post" action="/admin/settings">
-            <input type="hidden" name="csrf" value="<%= csrf %>">
-            <input type="hidden" name="action" value="providers">
-            <label class="field">
-              <span class="label">配置 JSON</span>
-              <textarea class="textarea font-mono text-xs" name="providers" rows="16" spellcheck="false"><%= JSON.stringify(providers, null, 2) %></textarea>
-              <span class="field-hint">数组格式。Natayark ID 预设：授权 /oauth2/authorize，令牌 /api/oauth2/token，用户信息 /api/api/user/data。</span>
-            </label>
-            <div class="mt-4 flex justify-end">
-              <button type="submit" class="btn btn-primary">保存登录方式</button>
-            </div>
-          </form>
-        </div>
-      </section>
+<div class="settings-layout"<% if (legacyLinks) { %> data-settings-legacy="<%= legacyLinks %>"<% } %>>
+  <nav class="settings-nav" aria-label="<%= t('settings.navigation') %>">
+    <% for (const group of ['site', 'rules', 'clients']) { %>
+    <div class="settings-nav-group">
+      <p class="nav-group-label"><%= t('settings.group.' + group) %></p>
+      <% for (const item of settingsSections.filter(item => item.group === group)) { %>
+      <a class="settings-nav-link" href="<%= item.href %>"<% if (item.id === section.id) { %> aria-current="page"<% } %>>
+        <%- icon(item.icon) %><span><%= t('settings.section.' + item.id) %></span>
+      </a>
+      <% } %>
     </div>
+    <% } %>
+  </nav>
+
+  <div class="settings-content">
+    <header class="settings-heading">
+      <div>
+        <h2><%= t('settings.section.' + section.id) %></h2>
+        <p><%= t('settings.description.' + section.id) %></p>
+      </div>
+      <% if (section.id === 'yggdrasil') { %>
+      <a class="btn btn-outline btn-sm" href="/admin/clients"><%= t('admin.clients') %><%- icon('arrow-right', 'size-3') %></a>
+      <% } %>
+    </header>
+
+    <% if (feedback.saved) { %>
+    <div class="alert alert-success" role="status"><%- icon('circle-check') %><span><%= t('settings.saved') %></span></div>
+    <% } %>
+    <% if (feedback.error && !feedback.form) { %>
+    <div class="alert alert-destructive" role="alert"><%- icon('alert-triangle') %><span><%= t('settings.error.' + feedback.error) %></span></div>
+    <% } %>
+
+    <% for (const form of forms) { %>
+    <form class="card settings-form" method="post" action="<%= section.href %>"<% if (form.id === 'theme') { %> data-appearance-form<% } %>>
+      <input type="hidden" name="csrf" value="<%= csrf %>">
+      <input type="hidden" name="settings_form" value="<%= form.id %>">
+      <% if (feedback.error && feedback.form === form.id) { %>
+      <div class="settings-form-feedback">
+        <div class="alert alert-destructive" role="alert"><%- icon('alert-triangle') %><span><%= t('settings.error.' + feedback.error) %></span></div>
+      </div>
+      <% } %>
+      <% if (form.id === 'providers') { %>
+      <%- include('settings/providers') %>
+      <% } else { %>
+        <% if (form.id === 'theme') { %>
+        <%- include('settings/theme') %>
+        <% } else if (form.id === 'homepage') { %>
+        <%- include('settings/homepage') %>
+        <% } else { %>
+        <%- include('settings/fields', { form }) %>
+        <% } %>
+        <div class="card-footer"><button type="submit" class="btn btn-primary"><%= t('settings.save.' + form.id) %></button></div>
+      <% } %>
+    </form>
+    <% } %>
   </div>
 </div>
 

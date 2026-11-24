@@ -1,0 +1,39 @@
+<div class="card-header">
+  <h3 class="card-title"><%= t('settings.homepage-title') %></h3>
+</div>
+<div class="card-content space-y-5">
+  <div class="home-layout-options" role="group" aria-label="<%= t('settings.homepage-title') %>">
+    <% for (const layout of homeLayouts) { %>
+    <div class="layout-choice">
+      <label>
+        <input type="radio" name="home_layout" value="<%= layout.key %>"<% if (appearance.home_layout === layout.key) { %> checked<% } %>>
+        <span class="layout-diagram layout-diagram-<%= layout.key %>" aria-hidden="true"><span></span><span></span><span></span></span>
+        <span class="layout-choice-title"><%= t('settings.layout.' + layout.key) %></span>
+        <span class="layout-choice-description"><%= t('settings.layout-help.' + layout.key) %></span>
+      </label>
+      <a href="/?layout_preview=<%= layout.key %>" target="_blank" rel="noopener"><%= t('settings.homepage-preview') %> <%- icon('arrow-right', 'size-3') %></a>
+    </div>
+    <% } %>
+  </div>
+  <label class="field">
+    <span class="label"><%= t('settings.field.home_pic_url') %></span>
+    <input class="input" name="home_pic_url" value="<%= homePicture %>" placeholder="/app/bg.webp">
+    <span class="field-hint"><%= t('settings.hint.home_pic_url') %></span>
+  </label>
+  <div class="settings-fields">
+    <% for (const [key, enabled] of [
+      ['home_show_recent', appearance.home_show_recent === 'true'], ['hide_intro', hideIntroduction],
+      ['fixed_bg', fixedBackground], ['transparent_navbar', transparentNavigation],
+    ]) { %>
+    <label class="field">
+      <span class="label"><%= t('settings.field.' + key) %></span>
+      <span class="select-wrap">
+        <select class="select" name="<%= key %>">
+          <option value="true"<% if (enabled) { %> selected<% } %>><%= t('settings.enabled') %></option>
+          <option value="false"<% if (!enabled) { %> selected<% } %>><%= t('settings.disabled') %></option>
+        </select>
+      </span>
+    </label>
+    <% } %>
+  </div>
+</div>

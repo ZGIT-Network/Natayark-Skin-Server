@@ -1,5 +1,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="site-theme-default" content="<%= typeof themeDefaultMode === 'undefined' ? 'system' : themeDefaultMode %>">
 <% if (typeof csrf !== 'undefined' && csrf) { %>
 <meta name="csrf-token" content="<%= csrf %>">
 <% } %>
@@ -27,7 +28,7 @@
   })();
 </script>
 <link rel="preload" href="/fonts/inter-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="/css/app.css?v=17" data-site-styles>
+<link rel="stylesheet" href="/css/app.css?v=18" data-site-styles>
 <% if (typeof themeCss !== 'undefined') { %><style id="site-theme"><%- themeCss %></style><% } %>
 <% if (typeof customCss !== 'undefined' && customCss) { %>
 <style data-site-custom-css><%- customCss %></style>

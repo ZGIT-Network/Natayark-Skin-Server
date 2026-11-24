@@ -1,0 +1,49 @@
+@layer components {
+  .account-usage .card-header { align-items: center; padding: 1rem 1.25rem; }
+  .account-usage .card-title { font-size: .9375rem; }
+  .usage-item { padding: 1rem 1.25rem; border-bottom: 1px solid var(--border); }
+  .usage-row { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: .5rem; }
+  .usage-label { font-size: .8125rem; }
+  .usage-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: .35rem; font-size: .9375rem; font-variant-numeric: tabular-nums; }
+  .usage-value strong { font-size: 1.125rem; font-weight: 600; }
+  .usage-value > span, .usage-value small { color: var(--muted-foreground); }
+  .usage-value small { font-size: .75rem; }
+  .usage-progress { display: block; width: 100%; height: 4px; margin-top: .625rem; border: 0; border-radius: var(--radius); overflow: hidden; background: var(--muted); accent-color: var(--brand); }
+  .usage-progress::-webkit-progress-bar { background: var(--muted); }
+  .usage-progress::-webkit-progress-value { background: var(--brand); }
+  .usage-progress::-moz-progress-bar { background: var(--brand); }
+  .usage-remaining { display: flex; justify-content: space-between; flex-wrap: wrap; gap: .35rem; margin-top: .5rem; font-size: .6875rem; color: var(--muted-foreground); }
+  .usage-credit { display: inline-flex; align-items: baseline; gap: .35rem; font-size: .75rem; color: var(--muted-foreground); }
+  .usage-credit strong { font-size: 1rem; color: var(--foreground); font-variant-numeric: tabular-nums; }
+  .usage-help { padding: .75rem 1.25rem; font-size: .75rem; color: var(--muted-foreground); }
+  .usage-help summary { cursor: pointer; }
+
+  .record-tabs { display: flex; gap: 1.5rem; padding-inline: 1.5rem; border-bottom: 1px solid var(--border); font-size: .8125rem; }
+  .record-tabs a { padding-block: .75rem; border-bottom: 2px solid transparent; color: var(--muted-foreground); }
+  .record-tabs a[aria-current] { color: var(--brand); border-bottom-color: var(--brand); }
+  .inbox-item + .inbox-item, .report-record + .report-record { border-top: 1px solid var(--border); }
+  .inbox-item summary { list-style: none; display: flex; align-items: center; gap: .875rem; padding: 1.25rem 1.5rem; cursor: pointer; }
+  .inbox-item summary::-webkit-details-marker { display: none; }
+  .inbox-dot { flex-shrink: 0; width: .4rem; height: .4rem; border-radius: 50%; background: var(--border); }
+  .inbox-item[data-unread="true"] .inbox-dot { background: var(--brand); }
+  .inbox-subject { min-width: 0; flex: 1; display: grid; gap: .35rem; font-size: .875rem; }
+  .inbox-subject strong { overflow-wrap: anywhere; font-weight: 550; }
+  .inbox-subject time { font-size: .75rem; color: var(--muted-foreground); }
+  .inbox-content { border-top: 1px solid var(--border); padding: 1.25rem 1.5rem; background: var(--muted); font-size: .875rem; }
+  .report-record { padding: 1.25rem 1.5rem; }
+  .record-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+  .report-reason { margin-top: .875rem; color: var(--muted-foreground); font-size: .875rem; line-height: 1.75; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .rule-list > div { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; padding: 1rem 1.5rem; border-bottom: 1px solid var(--border); font-size: .875rem; }
+  .rule-list > div:last-child { border-bottom: 0; }
+  .rule-list dt { color: var(--muted-foreground); }
+  .rule-list dd { text-align: right; overflow-wrap: anywhere; }
+  .rule-list dd span { color: var(--muted-foreground); font-size: .75rem; }
+  .rule-note { padding: 1rem 1.5rem; border-top: 1px solid var(--border); font-size: .75rem; line-height: 1.8; color: var(--muted-foreground); }
+  .score-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: 1.5rem; margin-bottom: 1.5rem; border-bottom: 1px solid var(--border); }
+  .score-summary strong { display: block; font-size: 2.5rem; font-weight: 550; letter-spacing: -.04em; }
+  .score-summary small { font-size: .8125rem; font-weight: 400; color: var(--muted-foreground); letter-spacing: normal; margin-left: .5rem; }
+
+  @media (max-width: 767px) {
+    .rule-list > div, .rule-note, .report-record, .inbox-content, .inbox-item summary { padding-inline: 1rem; }
+  }
+}

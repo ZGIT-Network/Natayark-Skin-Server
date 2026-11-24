@@ -1,0 +1,35 @@
+<% for (const group of form.definition.groups) { %>
+<fieldset class="settings-fieldset">
+  <legend><%= t('settings.fields.' + group.id) %></legend>
+  <div class="settings-fields">
+    <% for (const field of group.fields) { %>
+    <%
+      const value = form.values[field.key];
+      const locked = Boolean(overrides[field.key]);
+      const hintKey = 'settings.hint.' + field.key;
+    %>
+    <label class="field<%= field.wide ? ' settings-field-wide' : '' %>">
+      <span class="label"><%= t('settings.field.' + field.key) %></span>
+      <% if (field.control === 'textarea') { %>
+      <textarea class="textarea" name="<%= field.key %>" rows="<%= field.rows %>"><%= value %></textarea>
+      <% } else if (field.control === 'select') { %>
+      <span class="select-wrap">
+        <select class="select" name="<%= field.key %>">
+          <% for (const choice of field.choices) { %>
+          <option value="<%= choice.value %>"<% if (choice.value === value) { %> selected<% } %>><%= t(choice.label) %></option>
+          <% } %>
+        </select>
+      </span>
+      <% } else { %>
+      <input class="input" type="<%= field.control || 'text' %>" name="<%= field.key %>"<% if (!field.secret) { %> value="<%= value %>"<% } %><% if (locked) { %> disabled<% } %><% if (field.min != null) { %> min="<%= field.min %>"<% } %><% if (field.max != null) { %> max="<%= field.max %>"<% } %><% if (field.required) { %> required<% } %><% if (field.secret) { %> autocomplete="new-password" placeholder="<%= t(recaptchaConfigured ? 'settings.secret-configured' : 'settings.secret-empty') %>"<% } %><% if (field.key === 'recaptcha_sitekey') { %> autocomplete="off"<% } %>>
+      <% } %>
+      <% if (locked) { %>
+      <span class="field-hint"><%= t('settings.environment', { name: field.environment }) %></span>
+      <% } else if (field.hint) { %>
+      <span class="field-hint"><%= t(hintKey) %></span>
+      <% } %>
+    </label>
+    <% } %>
+  </div>
+</fieldset>
+<% } %>

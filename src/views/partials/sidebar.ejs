@@ -2,9 +2,9 @@
   if (typeof t !== 'function') locals.t = function (key) { return key; };
   const __scope = typeof scope !== 'undefined' ? scope : 'user';
   const __path = typeof currentPath !== 'undefined' ? currentPath : '/';
-  const isActive = (href, exact) => exact ? __path === href : (__path === href || __path.startsWith(href + '/'));
+  const groups = navigationGroups(__scope, __path, isAdmin, typeof hideAdvancedMenu !== 'undefined' && hideAdvancedMenu);
 %>
-<aside class="sidebar" data-sidebar>
+<aside class="sidebar" id="site-sidebar" data-sidebar data-page-region="sidebar">
   <div class="sidebar-brand">
     <%- include('brand') %>
     <button type="button" class="btn btn-ghost btn-icon btn-sm ml-auto lg:hidden" data-sidebar-close aria-label="<%= t('nav.close-menu') %>">
@@ -26,47 +26,16 @@
   </div>
   <% } %>
 
-  <nav class="sidebar-nav">
-    <% if (__scope === 'admin') { %>
-    <div class="nav-group-label"><%= t('general.manage') %></div>
-    <a href="/admin" class="nav-item <%= isActive('/admin', true) ? 'active' : '' %>"><%- icon('layout-dashboard') %><span><%= t('general.dashboard') %></span></a>
-    <a href="/admin/users" class="nav-item <%= isActive('/admin/users') ? 'active' : '' %>"><%- icon('users') %><span><%= t('general.user-manage') %></span></a>
-    <a href="/admin/players" class="nav-item <%= isActive('/admin/players') ? 'active' : '' %>"><%- icon('gamepad-2') %><span><%= t('general.player-manage') %></span></a>
-    <a href="/admin/textures" class="nav-item <%= isActive('/admin/textures') ? 'active' : '' %>"><%- icon('image') %><span><%= t('admin.textures') %></span></a>
-    <a href="/admin/reports" class="nav-item <%= isActive('/admin/reports') ? 'active' : '' %>"><%- icon('flag') %><span><%= t('general.report-manage') %></span></a>
-    <a href="/admin/notifications" class="nav-item <%= isActive('/admin/notifications') ? 'active' : '' %>"><%- icon('mail') %><span><%= t('admin.notifications') %></span></a>
-    <a href="/admin/clients" class="nav-item <%= isActive('/admin/clients') ? 'active' : '' %>"><%- icon('code-xml') %><span><%= t('admin.clients') %></span></a>
-    <a href="/admin/settings" class="nav-item <%= isActive('/admin/settings') ? 'active' : '' %>"><%- icon('settings') %><span><%= t('general.customize') %></span></a>
-    <a href="/admin/translations" class="nav-item <%= isActive('/admin/translations') || isActive('/admin/i18n') ? 'active' : '' %>"><%- icon('languages') %><span><%= t('general.i18n') %></span></a>
-    <a href="/admin/ygg-log" class="nav-item <%= isActive('/admin/ygg-log') ? 'active' : '' %>"><%- icon('scroll-text') %><span><%= t('admin.ygg-log') %></span></a>
-    <a href="/admin/status" class="nav-item <%= isActive('/admin/status') ? 'active' : '' %>"><%- icon('server') %><span><%= t('admin.status') %></span></a>
-
-    <div class="nav-group-label"><%= t('general.back') %></div>
-    <a href="/user" class="nav-item"><%- icon('layout-dashboard') %><span><%= t('general.user-center') %></span></a>
-    <a href="/skinlib" class="nav-item"><%- icon('archive') %><span><%= t('general.skinlib') %></span></a>
-    <% } else { %>
-    <div class="nav-group-label"><%= t('general.user-center') %></div>
-    <a href="/user" class="nav-item <%= isActive('/user', true) ? 'active' : '' %>"><%- icon('layout-dashboard') %><span><%= t('general.dashboard') %></span></a>
-    <a href="/user/player" class="nav-item <%= isActive('/user/player') ? 'active' : '' %>"><%- icon('gamepad-2') %><span><%= t('general.player-manage') %></span></a>
-    <a href="/user/closet" class="nav-item <%= isActive('/user/closet') ? 'active' : '' %>"><%- icon('shirt') %><span><%= t('general.my-closet') %></span></a>
-    <a href="/user/notifications" class="nav-item <%= isActive('/user/notifications') ? 'active' : '' %>"><%- icon('mail') %><span><%= t('general.notifications') %></span></a>
-    <a href="/user/score-info" class="nav-item <%= isActive('/user/score-info') ? 'active' : '' %>"><%- icon('wallet') %><span><%= t('score.rules-title') %></span></a>
-    <a href="/user/reports" class="nav-item <%= isActive('/user/reports') ? 'active' : '' %>"><%- icon('flag') %><span><%= t('reports.title') %></span></a>
-
-    <div class="nav-group-label"><%= t('general.account') %></div>
-    <a href="/user/profile" class="nav-item <%= isActive('/user/profile') ? 'active' : '' %>"><%- icon('user-round') %><span><%= t('general.profile') %></span></a>
-    <a href="/user/connections" class="nav-item <%= isActive('/user/connections') ? 'active' : '' %>"><%- icon('link') %><span><%= t('general.connections') %></span></a>
-    <% if (typeof hideAdvancedMenu === 'undefined' || !hideAdvancedMenu) { %><a href="/user/applications" class="nav-item <%= isActive('/user/applications') ? 'active' : '' %>"><%- icon('code-xml') %><span><%= t('general.oauth-manage') %></span></a><% } %>
-    <a href="/user/verification" class="nav-item <%= isActive('/user/verification') ? 'active' : '' %>"><%- icon('badge-check') %><span><%= t('general.verification') %></span></a>
-    <a href="/user/sharing" class="nav-item <%= isActive('/user/sharing') ? 'active' : '' %>"><%- icon('share-2') %><span><%= t('general.sharing') %></span></a>
-
-    <div class="nav-group-label"><%= t('general.explore') %></div>
-    <a href="/skinlib" class="nav-item <%= isActive('/skinlib') ? 'active' : '' %>"><%- icon('archive') %><span><%= t('general.skinlib') %></span></a>
-
-    <% if (isAdmin) { %>
-    <div class="nav-group-label"><%= t('general.manage') %></div>
-    <a href="/admin" class="nav-item <%= isActive('/admin') ? 'active' : '' %>"><%- icon('layout-dashboard') %><span><%= t('general.admin-panel') %></span></a>
-    <% } %>
+  <nav class="sidebar-nav" aria-label="<%= t(__scope === 'admin' ? 'general.admin-panel' : 'general.user-center') %>">
+    <% for (const group of groups) { %>
+    <div class="nav-group">
+      <div class="nav-group-label"><%= t(group.label) %></div>
+      <% for (const item of group.items) { %>
+      <a href="<%= item.href %>" class="nav-item<%= item.active ? ' active' : '' %>"<%- item.active ? ' aria-current="page"' : '' %>>
+        <%- icon(item.icon) %><span><%= t(item.label) %></span>
+      </a>
+      <% } %>
+    </div>
     <% } %>
   </nav>
 

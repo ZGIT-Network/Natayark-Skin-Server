@@ -1,9 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import vm from 'node:vm';
+import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 
-const source=fs.readFileSync(new URL('../public/js/app.js',import.meta.url),'utf8');
+const source = buildSync({
+  stdin: {
+    contents: "import { AppActions } from './index.js'; AppActions.mount();",
+    resolveDir: fileURLToPath(new URL('../src/client/actions/', import.meta.url)),
+  },
+  bundle: true,
+  write: false,
+}).outputFiles[0].text;
 const flush=()=>new Promise(resolve=>setTimeout(resolve,0));
 function setup(kind:'sign'|'form-error') {
   const calls:Array<[string,string]>=[], handlers:Record<string,Function>={};

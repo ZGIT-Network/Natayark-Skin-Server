@@ -2,15 +2,8 @@
   if (typeof t !== 'function') locals.t = function (key) { return key; };
   const __authTitle = typeof authTitle !== 'undefined' ? authTitle : (typeof title !== 'undefined' ? title : '');
   const __authSubtitle = typeof authSubtitle !== 'undefined' ? authSubtitle : '';
-  const __lang = typeof htmlLang !== 'undefined' ? htmlLang : 'zh-CN';
-  const __dark = typeof darkMode !== 'undefined' && darkMode;
 %>
-<!DOCTYPE html>
-<html lang="<%= __lang %>" class="<%= __dark ? 'dark' : '' %>">
-<head>
-  <%- include('head') %>
-</head>
-<body class="auth-page" data-page-shell="auth" data-user-id="0">
+<%- include('document-start', { shell: 'auth', bodyClass: 'auth-page', pageUserId: 0 }) %>
   <aside class="auth-aside">
     <a href="/" class="brand-lockup">
       <span class="site-wordmark"><%= typeof siteName !== 'undefined' ? siteName : '' %></span>

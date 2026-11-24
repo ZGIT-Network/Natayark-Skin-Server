@@ -58,7 +58,7 @@ test('legacy management interfaces and finished account pages', {skip:!config.db
       assert.equal(deniedStatus.statusCode,302);assert.equal(deniedStatus.headers.location,'/user?notice=permission-denied');
       assert.match(status.body,/<button[^>]*data-check-updates[^>]*disabled/);
       assert.match(status.body,/更新检查尚未启用/);
-      assert.equal((await app.inject({url:'/admin/score',headers:{cookie:admin.cookie}})).headers.location,'/admin/settings#score');
+      assert.equal((await app.inject({url:'/admin/score',headers:{cookie:admin.cookie}})).headers.location,'/admin/settings/score');
     });
     await t.test('role settings validate persistence and enforce the saved count on the API',async()=>{
       const previous={plugins:await getOption('plugins_enabled','[]'),limit:await getOption('max_players_per_user','0'),reward:await getOption('mojang_verification_score_award','0')};
@@ -66,7 +66,7 @@ test('legacy management interfaces and finished account pages', {skip:!config.db
         const saved=await write('POST','/admin/settings',{max_players_per_user:'1',single_player_limit:'false',mojang_verification_score_award:'123'});
         assert.equal(saved.headers.location,'/admin/settings?saved=1');
         assert.equal(await getOption('max_players_per_user'),'1');assert.equal(await pluginEnabled('single-player-limit'),false);assert.equal(await getOption('mojang_verification_score_award'),'123');
-        const reload=await app.inject({url:'/admin/settings',headers:{cookie:admin.cookie}});
+        const reload=await app.inject({url:'/admin/settings/players',headers:{cookie:admin.cookie}});
         assert.match(reload.body,/name="max_players_per_user" value="1"/);assert.match(reload.body,/name="single_player_limit"/);
         const blocked=await write('POST','/api/player',{name:'TooMany'+suffix});assert.equal(blocked.statusCode,400);assert.match(blocked.json().message,/上限/);
         for(const value of ['-1','1.5','1000001','bad'])assert.match(String((await write('POST','/admin/settings',{max_players_per_user:value})).headers.location),/error=player-limit/);

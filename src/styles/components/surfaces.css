@@ -1,0 +1,355 @@
+@layer components {
+  /* Card ------------------------------------------------------------------ */
+  .card {
+    min-width: 0;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    background: var(--card);
+    color: var(--card-foreground);
+  }
+
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    border-bottom: 1px solid var(--border);
+    background: transparent;
+    padding: 1.25rem 1.5rem;
+  }
+  .card-header > * { min-width: 0; }
+
+  .card-title {
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+    letter-spacing: -0.01em;
+  }
+
+  .card-description {
+    margin-top: 0.25rem;
+    font-size: 0.75rem;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+    color: var(--muted-foreground);
+  }
+
+  .card-content {
+    padding: 1.5rem;
+  }
+
+  .card-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    border-top: 1px solid var(--border);
+    padding: 1rem 1.5rem;
+  }
+
+  .surface-card {
+    border: 1px solid var(--border);
+    background: var(--card);
+    padding: 1.25rem;
+  }
+
+  /* Alerts ---------------------------------------------------------------- */
+  .alert {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 0.75rem;
+    width: 100%;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--card);
+    color: var(--card-foreground);
+    font-size: 0.875rem;
+    line-height: 1.45;
+  }
+  .alert > svg {
+    width: 1rem;
+    height: 1rem;
+    flex-shrink: 0;
+    margin-top: 0.125rem;
+  }
+  .alert > div { min-width: 0; overflow-wrap: anywhere; }
+  .alert-content { flex: 1 1 12rem; }
+  .alert > form { max-width: 100%; margin-inline-start: auto; }
+  .alert-title {
+    font-weight: 600;
+  }
+  .alert-description {
+    color: var(--muted-foreground);
+  }
+  .alert-info {
+    background: var(--info-soft);
+    border-color: color-mix(in oklab, var(--info) 25%, transparent);
+  }
+  .alert-info > svg {
+    color: var(--info);
+  }
+  .alert-warning {
+    background: var(--warning-soft);
+    border-color: color-mix(in oklab, var(--warning) 30%, transparent);
+  }
+  .alert-warning > svg {
+    color: var(--warning);
+  }
+  .alert-success {
+    background: var(--success-soft);
+    border-color: color-mix(in oklab, var(--success) 28%, transparent);
+  }
+  .alert-success > svg {
+    color: var(--success);
+  }
+  .alert-destructive {
+    background: color-mix(in oklab, var(--destructive) 8%, var(--card));
+    border-color: color-mix(in oklab, var(--destructive) 28%, transparent);
+  }
+  .alert-destructive > svg {
+    color: var(--destructive);
+  }
+  .alert a,
+  .alert .link {
+    color: var(--brand-strong);
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 0.2rem;
+  }
+  .dark .alert a,
+  .dark .alert .link {
+    color: var(--brand);
+  }
+
+  /* Badge ----------------------------------------------------------------- */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: 1px;
+    padding: 0.15rem 0.45rem;
+    font-family: var(--font-sans);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+  .badge > svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+  .badge-default {
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+  .badge-secondary {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+  }
+  .badge-outline {
+    border-color: var(--border);
+    color: var(--muted-foreground);
+  }
+  .badge-brand {
+    background: color-mix(in oklab, var(--brand) 12%, transparent);
+    color: var(--brand-strong);
+  }
+  .dark .badge-brand {
+    color: var(--brand);
+  }
+  .badge-success {
+    background: var(--success-soft);
+    color: var(--success);
+  }
+  .badge-warning {
+    background: var(--warning-soft);
+    color: var(--warning);
+  }
+  .badge-destructive {
+    background: color-mix(in oklab, var(--destructive) 12%, transparent);
+    color: var(--destructive);
+  }
+
+  /* Table ----------------------------------------------------------------- */
+  .table-wrap {
+    width: 100%;
+    overflow-x: auto;
+  }
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    caption-side: bottom;
+    font-size: 0.875rem;
+  }
+  .table thead tr {
+    border-bottom: 1px solid var(--border);
+  }
+  .table th {
+    height: 2.5rem;
+    padding: 0 0.75rem;
+    text-align: left;
+    vertical-align: middle;
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    color: var(--muted-foreground);
+    white-space: nowrap;
+  }
+  .table td {
+    padding: 0.75rem;
+    vertical-align: middle;
+    border-bottom: 1px solid var(--border);
+  }
+  .table tbody tr:last-child td {
+    border-bottom: 0;
+  }
+  .table tbody tr {
+    transition: background-color 0.12s ease;
+  }
+  .table tbody tr:hover {
+    background: color-mix(in oklab, var(--muted) 55%, transparent);
+  }
+  .table-empty {
+    padding: 2.5rem 0.75rem;
+    text-align: center;
+    color: var(--muted-foreground);
+    font-size: 0.875rem;
+  }
+
+  /* Pagination ------------------------------------------------------------ */
+  .pagination {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+  }
+  .page-link {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 2rem;
+    height: 2rem;
+    padding: 0 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--background);
+    font-size: 0.8125rem;
+    color: var(--muted-foreground);
+    transition: background-color 0.12s ease, color 0.12s ease;
+  }
+  .page-link:hover {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .page-link.active {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 3rem 1.5rem;
+    text-align: center;
+    color: var(--muted-foreground);
+  }
+  .empty-state > svg {
+    width: 2rem;
+    height: 2rem;
+    opacity: 0.5;
+  }
+  .empty-state-title {
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .empty-state-text {
+    max-width: 26rem;
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  .code-block {
+    overflow: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: color-mix(in oklab, var(--muted) 55%, var(--background));
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    line-height: 1.55;
+    white-space: pre;
+  }
+
+  .prose {
+    font-size: 0.9375rem;
+    line-height: 1.75;
+    color: var(--foreground);
+  }
+  .prose > * + * {
+    margin-top: 0.85em;
+  }
+  .prose h1, .prose h2, .prose h3 {
+    font-weight: 650;
+    letter-spacing: -0.02em;
+    line-height: 1.3;
+    margin-top: 1.4em;
+  }
+  .prose h1 { font-size: 1.5rem; }
+  .prose h2 { font-size: 1.25rem; }
+  .prose h3 { font-size: 1.0625rem; }
+  .prose a { color: var(--brand-strong); text-decoration: underline; text-underline-offset: 0.2rem; }
+  .dark .prose a { color: var(--brand); }
+  .prose ul { list-style: disc; padding-left: 1.25rem; }
+  .prose ol { list-style: decimal; padding-left: 1.25rem; }
+  .prose blockquote {
+    border-left: 3px solid var(--brand);
+    padding-left: 0.875rem;
+    color: var(--muted-foreground);
+  }
+  .prose code {
+    border-radius: var(--radius-sm);
+    background: var(--muted);
+    padding: 0.1rem 0.3rem;
+    font-family: var(--font-mono);
+    font-size: 0.85em;
+  }
+  .prose pre {
+    overflow: auto;
+    border-radius: var(--radius-lg);
+    background: var(--muted);
+    padding: 1rem;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+  }
+  .prose pre code {
+    background: transparent;
+    padding: 0;
+  }
+
+  .font-pixel {
+    font-family: var(--font-mono);
+    letter-spacing: 0.02em;
+  }
+
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .prose { overflow-wrap: anywhere; }
+}

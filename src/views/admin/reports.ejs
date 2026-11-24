@@ -1,39 +1,62 @@
 <%- include('../partials/layout-user-top', { title: t('general.report-manage'), scope: 'admin', pageDescription: t('admin.reports-description') }) %>
+<%
+  const reportUrl = (filter, terms) => {
+    const query = new URLSearchParams();
+    if (filter) query.set('status', filter);
+    if (terms) query.set('keyword', terms);
+    return '/admin/reports' + (query.size ? '?' + query : '');
+  };
+  const query = { ...(status ? { status } : {}), ...(keyword ? { keyword } : {}) };
+  const badges = ['badge-warning', 'badge-success', 'badge-secondary'];
+%>
 
-<section class="card mb-4"><div class="card-header"><div><h2 class="card-title"><%= t('general.report-manage') %></h2><p class="card-description"><%= total %></p></div><%- include('../partials/admin-search',{searchPath:'/admin/reports',searchPlaceholder:t('search.reports'),searchExample:'status:0 report_at>=2026-01-01 sort:-id'}) %></div></section>
-
-<% if (reports.length === 0) { %>
-<div class="card">
-  <div class="empty-state">
-    
-    <div class="empty-state-title">没有待处理的举报</div>
-  </div>
-</div>
-<% } else { %>
 <section class="card">
+  <div class="card-header admin-report-tools">
+    <nav class="report-filters" aria-label="<%= t('admin.report-filter') %>">
+      <% for (const filter of ['', ...reportStates]) { %>
+      <a class="report-filter" href="<%= reportUrl(filter, keyword) %>"<% if (filter === status) { %> aria-current="page"<% } %>>
+        <%= t(filter ? 'reports.' + filter : 'admin.report-all') %>
+      </a>
+      <% } %>
+    </nav>
+    <%- include('../partials/admin-search', {
+      searchPath: '/admin/reports', searchFilters: status ? { status } : {}, searchClearPath: reportUrl(status, ''),
+      searchPlaceholder: t('search.reports'), searchExample: 'report_at>=2026-01-01 sort:-id',
+    }) %>
+  </div>
+  <% if (!searchError) { %>
+  <p class="admin-report-count"><%= t('admin.report-count', { count: total }) %></p>
+  <% } %>
+  <% if (!reports.length && !searchError) { %>
+  <div class="empty-state"><div class="empty-state-title"><%= t('admin.report-empty') %></div></div>
+  <% } %>
+  <% if (reports.length) { %>
   <div class="table-wrap">
     <table class="table">
       <thead>
-        <tr><th>ID</th><th>材质</th><th>举报者</th><th>被举报者</th><th>理由</th><th>状态</th><th class="text-right">操作</th></tr>
+        <tr>
+          <% for (const key of ['id', 'texture', 'reporter', 'uploader', 'reason', 'status', 'actions']) { %>
+          <th<% if (key === 'actions') { %> class="text-right"<% } %>><%= t('admin.report-' + key) %></th>
+          <% } %>
+        </tr>
       </thead>
       <tbody>
-        <% const statusMap = { 0: ['待处理', 'badge-warning'], 1: ['已同意', 'badge-success'], 2: ['已驳回', 'badge-secondary'] }; %>
-        <% for (const r of reports) { %>
+        <% for (const report of reports) { %>
         <tr>
-          <td><code class="text-xs"><%= r.id %></code></td>
-          <td class="max-w-48 truncate">
-            <% if (r.texture_name) { %>
-            <a href="/skinlib/show/<%= r.tid %>" class="font-medium text-brand-strong hover:underline dark:text-brand">#<%= r.tid %> <%= r.texture_name %></a>
-            <% } else { %><span class="text-muted-foreground">已删除</span><% } %>
+          <td><code class="text-xs"><%= report.id %></code></td>
+          <td class="max-w-48">
+            <% if (report.texture_name) { %>
+            <a href="/skinlib/show/<%= report.tid %>" class="admin-related-link">#<%= report.tid %> <%= report.texture_name %></a>
+            <% } else { %><span class="text-muted-foreground"><%= t('reports.deleted-texture') %></span><% } %>
           </td>
-          <td class="text-muted-foreground">UID <%= r.reporter %></td>
-          <td class="text-muted-foreground">UID <%= r.uploader %></td>
-          <td class="max-w-64"><span class="line-clamp-2"><%= r.reason %></span></td>
-          <td><span class="badge <%= (statusMap[r.status] || statusMap[0])[1] %>"><%= (statusMap[r.status] || statusMap[0])[0] %></span></td>
+          <td><a class="admin-related-link" href="/admin/users?keyword=uid%3A<%= report.reporter %>"><%= report.reporter %></a></td>
+          <td><a class="admin-related-link" href="/admin/users?keyword=uid%3A<%= report.uploader %>"><%= report.uploader %></a></td>
+          <td class="max-w-72 whitespace-pre-wrap break-words"><%= report.reason %></td>
+          <td><span class="badge <%= badges[report.status] || badges[0] %>"><%= t('reports.' + (reportStates[report.status] || 'pending')) %></span></td>
           <td class="text-right whitespace-nowrap">
-            <% if (r.status === 0) { %>
-            <button type="button" class="btn btn-destructive btn-xs" data-action="review-report" data-id="<%= r.id %>" data-approve="1"><%- icon('check') %>同意并删除</button>
-            <button type="button" class="btn btn-outline btn-xs" data-action="review-report" data-id="<%= r.id %>" data-approve="0"><%- icon('check') %>驳回</button>
+            <% if (report.status === 0) { %>
+            <button type="button" class="btn btn-destructive btn-xs" data-action="review-report" data-id="<%= report.id %>" data-approve="1"><%= t('admin.report-approve') %></button>
+            <button type="button" class="btn btn-outline btn-xs" data-action="review-report" data-id="<%= report.id %>" data-approve="0"><%= t('admin.report-reject') %></button>
             <% } %>
           </td>
         </tr>
@@ -41,8 +64,7 @@
       </tbody>
     </table>
   </div>
+  <% } %>
 </section>
-<% } %>
-
-<%- include('../partials/pagination',{path:'/admin/reports',query:{keyword}}) %>
+<%- include('../partials/pagination', { path: '/admin/reports', query }) %>
 <%- include('../partials/layout-bottom') %>

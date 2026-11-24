@@ -1,0 +1,25 @@
+<div class="card-header">
+  <h3 class="card-title"><%= t('settings.providers-title') %></h3>
+</div>
+<div class="card-content">
+  <% if (providers.length) { %>
+  <ul class="settings-provider-list">
+    <% for (const provider of providers) { %>
+    <li><strong><%= provider.displayName %></strong><code><%= siteUrl.replace(/\/+$/, '') %>/auth/login/<%= provider.key %>/callback</code></li>
+    <% } %>
+  </ul>
+  <% } else { %>
+  <p class="field-hint"><%= t('settings.providers-empty') %></p>
+  <% } %>
+</div>
+<details class="settings-provider-editor"<% if (feedback.form === 'providers') { %> open<% } %>>
+  <summary><%= t('settings.providers-edit') %></summary>
+  <div class="card-content">
+    <label class="field">
+      <span class="label"><%= t('settings.providers-json') %></span>
+      <textarea class="textarea font-mono text-xs" name="providers" rows="12" spellcheck="false" required><%= providerText %></textarea>
+      <span class="field-hint"><%= t('settings.providers-help') %></span>
+    </label>
+  </div>
+  <div class="card-footer"><button class="btn btn-primary"><%= t('settings.save.providers') %></button></div>
+</details>

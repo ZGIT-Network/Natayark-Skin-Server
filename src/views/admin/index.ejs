@@ -1,43 +1,101 @@
 <%- include('../partials/layout-user-top', { title: t('general.admin-panel'), scope: 'admin', pageDescription: t('admin.index-description') }) %>
 
-<div class="overview-stats">
-  <a href="/admin/users" class="stat-card">
-    <div><div class="stat-label">用户</div><div class="stat-value"><%= stats.users %></div></div>
-  </a>
-  <a href="/admin/players" class="stat-card">
-    <div><div class="stat-label">角色</div><div class="stat-value"><%= stats.players %></div></div>
-  </a>
-  <a href="/admin/textures" class="stat-card">
-    <div><div class="stat-label">材质</div><div class="stat-value"><%= stats.textures %></div></div>
-  </a>
-  <a href="/admin/reports" class="stat-card">
-    <div><div class="stat-label">待处理举报</div><div class="stat-value"><%= stats.pending %></div></div>
-  </a>
+<div class="admin-overview">
+  <section class="card admin-review" aria-labelledby="admin-review-title">
+    <h2 id="admin-review-title"><%- icon('flag') %><%= t('admin.queue') %></h2>
+    <strong class="admin-review-count"><%= stats.pending %></strong>
+    <% if (!Number(stats.pending)) { %><p class="card-description"><%= t('admin.queue-clear') %></p><% } %>
+    <a href="/admin/reports?status=pending" class="btn btn-sm <%= Number(stats.pending) ? 'btn-primary' : 'btn-outline' %>">
+      <%= t('admin.queue-open') %><%- icon('arrow-right', 'size-3') %>
+    </a>
+  </section>
+  <section class="card admin-inventory" aria-labelledby="admin-inventory-title">
+    <div class="card-header">
+      <div>
+        <h2 class="card-title" id="admin-inventory-title"><%= t('admin.inventory') %></h2>
+        <p class="card-description"><%= t('admin.activity-storage', { size: (Number(stats.storage) / 1024).toFixed(1) }) %></p>
+      </div>
+    </div>
+    <div class="admin-inventory-grid">
+      <% for (const [key, name] of [['users', 'users'], ['players', 'gamepad-2'], ['textures', 'image']]) { %>
+      <a href="/admin/<%= key %>">
+        <span class="admin-inventory-label"><%- icon(name) %><%= t('admin.' + key + '-count') %></span>
+        <strong><%= stats[key] %></strong>
+        <%- icon('arrow-right', 'admin-inventory-arrow size-4') %>
+      </a>
+      <% } %>
+    </div>
+  </section>
 </div>
 
-<section class="card mt-5"><div class="card-header"><div><h2 class="card-title">近 31 天</h2><p class="card-description">新增用户与材质上传 · 材质储存约 <%= (Number(stats.storage) / 1024).toFixed(1) %> MB</p></div><div class="chart-legend"><span>新增用户 <strong><%= chart.data[0].reduce((a,b) => a + b,0) %></strong></span><span>上传材质 <strong><%= chart.data[1].reduce((a,b) => a + b,0) %></strong></span></div></div>
-  <% const chartMax = Math.max(1,...chart.data.flat()); %><div class="activity-chart" role="img" aria-label="近 31 天每日新增用户和上传材质，明细可在下方展开查看"><% for (let index = 0; index < chart.xAxis.length; index++) { %><div class="chart-group" title="<%= chart.xAxis[index] %>：新增用户 <%= chart.data[0][index] %>，上传材质 <%= chart.data[1][index] %>"><span style="height:<%= chart.data[0][index] / chartMax * 100 %>%"></span><span style="height:<%= chart.data[1][index] / chartMax * 100 %>%"></span></div><% } %></div><div class="chart-axis"><span><%= chart.xAxis[0] %></span><span><%= chart.xAxis.at(-1) %></span></div>
-  <details class="chart-details"><summary>查看每日明细</summary><div class="table-wrap"><table class="table"><thead><tr><th>日期</th><th>新增用户</th><th>上传材质</th></tr></thead><tbody><% for (let index = 30; index >= 0; index--) { %><tr><td><%= chart.xAxis[index] %></td><td><%= chart.data[0][index] %></td><td><%= chart.data[1][index] %></td></tr><% } %></tbody></table></div></details>
-</section>
-
-<div class="mt-5 grid gap-5 lg:grid-cols-3">
-  <section class="card lg:col-span-2">
+<div class="admin-dashboard-grid">
+  <section class="card admin-trend">
     <div class="card-header">
-      <div><h2 class="card-title">最近的 Yggdrasil 活动</h2></div>
-      <a href="/admin/ygg-log" class="btn btn-ghost btn-sm">查看全部<%- icon('arrow-right', 'size-3') %></a>
+      <h2 class="card-title"><%= t('admin.activity') %></h2>
+      <div class="chart-legend">
+        <span><%= t('admin.activity-signups') %> <strong><%= chart.data[0].reduce((a, b) => a + b, 0) %></strong></span>
+        <span><%= t('admin.activity-uploads') %> <strong><%= chart.data[1].reduce((a, b) => a + b, 0) %></strong></span>
+      </div>
+    </div>
+    <% const chartMax = Math.max(1, ...chart.data.flat()); %>
+    <div class="activity-chart" role="img" aria-label="<%= t('admin.activity-chart') %>">
+      <% for (let index = 0; index < chart.xAxis.length; index++) { %>
+      <div class="chart-group" title="<%= chart.xAxis[index] %> ? <%= t('admin.activity-signups') %> <%= chart.data[0][index] %> ? <%= t('admin.activity-uploads') %> <%= chart.data[1][index] %>">
+        <span style="height:<%= chart.data[0][index] / chartMax * 100 %>%"></span>
+        <span style="height:<%= chart.data[1][index] / chartMax * 100 %>%"></span>
+      </div>
+      <% } %>
+    </div>
+    <div class="chart-axis"><span><%= chart.xAxis[0] %></span><span><%= chart.xAxis.at(-1) %></span></div>
+    <details class="chart-details">
+      <summary><%= t('admin.activity-detail') %></summary>
+      <div class="table-wrap">
+        <table class="table">
+          <thead><tr><th><%= t('admin.activity-date') %></th><th><%= t('admin.activity-signups') %></th><th><%= t('admin.activity-uploads') %></th></tr></thead>
+          <tbody>
+            <% for (let index = chart.xAxis.length - 1; index >= 0; index--) { %>
+            <tr><td><%= chart.xAxis[index] %></td><td><%= chart.data[0][index] %></td><td><%= chart.data[1][index] %></td></tr>
+            <% } %>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </section>
+
+  <section class="card admin-shortcuts">
+    <div class="card-header"><h2 class="card-title"><%= t('admin.shortcuts') %></h2></div>
+    <ul>
+      <% for (const [href, glyph, label] of [
+        ['/admin/settings/announcements', 'scroll-text', 'settings.section.announcements'],
+        ['/admin/notifications', 'mail', 'admin.notifications-title'],
+        ['/admin/settings/appearance', 'paintbrush', 'settings.section.appearance'],
+        ['/admin/settings/yggdrasil', 'key-round', 'settings.section.yggdrasil'],
+        ['/admin/status', 'server', 'admin.status'],
+      ]) { %>
+      <li>
+        <a href="<%= href %>"><%- icon(glyph) %><span><%= t(label) %></span><%- icon('arrow-right', 'size-3') %></a>
+      </li>
+      <% } %>
+    </ul>
+  </section>
+
+  <section class="card admin-recent">
+    <div class="card-header">
+      <h2 class="card-title"><%= t('admin.ygg-log') %></h2>
+      <a href="/admin/ygg-log" class="btn btn-ghost btn-sm"><%= t('admin.view-all') %><%- icon('arrow-right', 'size-3') %></a>
     </div>
     <% if (lastLog.length === 0) { %>
-    <div class="empty-state"><div class="empty-state-title">暂无记录</div></div>
+    <div class="empty-state"><div class="empty-state-title"><%= t('admin.activity-empty') %></div></div>
     <% } else { %>
     <div class="table-wrap">
       <table class="table">
-        <thead><tr><th>时间</th><th>动作</th><th>用户</th><th>IP</th></tr></thead>
+        <thead><tr><th><%= t('admin.activity-time') %></th><th><%= t('admin.activity-action') %></th><th>UID</th><th>IP</th></tr></thead>
         <tbody>
           <% for (const log of lastLog) { %>
           <tr>
             <td class="whitespace-nowrap text-muted-foreground"><%= log.time %></td>
             <td><code class="text-xs"><%= log.action %></code></td>
-            <td><%= log.user_id || '—' %></td>
+            <td><% if (log.user_id) { %><a class="admin-related-link" href="/admin/users?keyword=uid%3A<%= log.user_id %>"><%= log.user_id %></a><% } else { %>?<% } %></td>
             <td><code class="text-xs text-muted-foreground"><%= log.ip %></code></td>
           </tr>
           <% } %>
@@ -45,18 +103,6 @@
       </table>
     </div>
     <% } %>
-  </section>
-
-  <section class="card">
-    <div class="card-header"><div><h2 class="card-title">快捷入口</h2></div></div>
-    <div class="card-content grid gap-2">
-      <a href="/admin/settings" class="btn btn-outline justify-start">站点设置</a>
-      <a href="/admin/notifications" class="btn btn-outline justify-start">发送站内通知</a>
-      <a href="/admin/status" class="btn btn-outline justify-start">系统状态</a>
-      <a href="/admin/clients" class="btn btn-outline justify-start">OAuth / OIDC 客户端</a>
-      <a href="/admin/translations" class="btn btn-outline justify-start">语言覆盖</a>
-      <a href="/admin/ygg-log" class="btn btn-outline justify-start">Yggdrasil 日志</a>
-    </div>
   </section>
 </div>
 

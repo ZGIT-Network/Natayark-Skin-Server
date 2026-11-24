@@ -18,7 +18,7 @@
         <tr>
           <td><code class="text-xs"><%= p.pid %></code></td>
           <td class="font-medium"><%= p.name %></td>
-          <td class="text-muted-foreground"><%= p.uid %> · <%= p.email ?? '—' %></td>
+          <td><a class="admin-related-link" href="/admin/users?keyword=uid%3A<%= p.uid %>"><%= p.uid %> · <%= p.email ?? '—' %></a></td>
           <td>#<%= p.tid_skin %></td>
           <td>#<%= p.tid_cape %></td>
           <td class="whitespace-nowrap text-xs text-muted-foreground"><%= p.last_modified %></td>

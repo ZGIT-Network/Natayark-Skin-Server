@@ -1,0 +1,93 @@
+@layer components {
+  [data-navigation-pending]::before {
+    content: "";
+    position: fixed;
+    z-index: 100;
+    inset: 0 0 auto;
+    height: 2px;
+    background: var(--brand);
+    pointer-events: none;
+    animation: navigation-progress 120ms step-end both;
+  }
+  .js [data-feedback-message] { display: none; }
+  .message-region { position: fixed; inset: auto; top: 4.25rem; left: 50%; transform: translateX(-50%); z-index: 1000; margin: 0; padding: 0; border: 0; background: transparent; color: var(--foreground); display: flex; flex-direction: column; align-items: center; gap: .5rem; width: max-content; max-width: calc(100vw - 2rem); overflow: visible; pointer-events: none; }
+  .message-region[popover]:not(:popover-open) { display: none; }
+  .message-region::backdrop { background: transparent; pointer-events: none; }
+  .message { display: flex; align-items: center; gap: .6rem; padding: .65rem .8rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--popover); color: var(--popover-foreground); font-size: .8125rem; line-height: 1.5; max-width: min(34rem,calc(100vw - 2rem)); box-shadow: 0 2px 8px rgb(0 0 0 / 8%); pointer-events: auto; animation: message-in 160ms ease-out; }
+  .message-content { min-width: 0; overflow-wrap: anywhere; }
+  .message-icon { display: flex; color: var(--brand); flex: none; }
+  .message-success .message-icon { color: var(--success); }
+  .message-error .message-icon { color: var(--destructive); }
+  .message-warning .message-icon { color: var(--warning); }
+  .message-close { display: flex; color: var(--muted-foreground); cursor: pointer; margin-left: .4rem; padding: .15rem; }
+  .message .xicon { width: 1rem; height: 1rem; }
+  .message.is-leaving { animation: message-out 140ms ease-in forwards; }
+  /* Toast ----------------------------------------------------------------- */
+  .toast-region {
+    position: fixed;
+    right: 1rem;
+    bottom: 1rem;
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    width: min(22rem, calc(100vw - 2rem));
+    pointer-events: none;
+  }
+  .toast {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--popover);
+    color: var(--popover-foreground);
+    pointer-events: auto;
+    box-shadow: 0 3px 12px rgb(0 0 0 / 8%);
+    border-left: 2px solid var(--muted-foreground);
+    animation: toast-in 0.16s ease-out;
+  }
+  .toast > svg {
+    width: 1rem;
+    height: 1rem;
+    margin-top: 0.1rem;
+    flex-shrink: 0;
+  }
+  .toast-success > svg {
+    color: var(--success);
+  }
+  .toast-error > svg {
+    color: var(--destructive);
+  }
+  .toast-info > svg {
+    color: var(--info);
+  }
+  .toast-text {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+  .toast-title {
+    font-weight: 600;
+  }
+  .toast-close {
+    flex-shrink: 0;
+    border: 0;
+    background: transparent;
+    color: var(--muted-foreground);
+    padding: 0;
+    line-height: 1;
+  }
+  .toast-close:hover {
+    color: var(--foreground);
+  }
+
+  .toast-success { border-left-color: var(--success); }
+  .toast-error { border-left-color: var(--destructive); }
+  dialog.dialog.is-closing { animation: surface-out 0.12s ease-in forwards; }
+  dialog.dialog.is-closing::backdrop { animation: surface-out 0.12s ease-in forwards; }
+
+  .dropdown-menu.is-closing { animation: surface-out 0.1s ease-in forwards; pointer-events: none; }
+}

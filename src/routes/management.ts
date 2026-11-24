@@ -8,6 +8,8 @@ import { requestEmailChange } from './auth.js';
 import { dailyQuote } from '../services/integrations.js';
 import { pluginEnabled } from '../services/plugins.js';
 import {systemStatus} from '../services/system-status.js';
+import { settingsPath } from '../ui/admin-settings.js';
+import { requireAdmin } from './admin.js';
 
 export async function registerManagementRoutes(app: FastifyInstance, handlers: Map<string,any>) {
   app.get('/user/quote',async(request,reply)=>{
@@ -15,12 +17,6 @@ export async function registerManagementRoutes(app: FastifyInstance, handlers: M
     if(!await pluginEnabled('hitokoto'))return reply.code(204).send();
     return dailyQuote();
   });
-  const admin = (request:any,reply:any) => {
-    if (isAdmin(request.currentUser)) return true;
-    if (!request.currentUser) reply.redirect('/auth/login?redirect=' + encodeURIComponent(request.url));
-    else reply.redirect('/user?notice=permission-denied');
-    return false;
-  };
   const authError = async(request:any,reply:any,message:string,status=400) => reply.code(status).view('error',{...await pageContext(request,'邮箱验证'),code:status,message});
   app.get('/auth/bind',async(request,reply)=>{
     if(!request.currentUser)return reply.redirect('/auth/login?redirect=/auth/bind');
@@ -57,8 +53,11 @@ export async function registerManagementRoutes(app: FastifyInstance, handlers: M
     if(method==='POST')return handlers.get('POST /auth/verify-email/send').call(app,request,reply);
     return reply.view('auth/verify',{...await pageContext(request,'验证邮箱')});
   }});
-  for (const [path,tab] of [['customize','appearance'],['score','score'],['options','basic'],['resource','basic']]) {
-    app.get('/admin/' + path,async(request,reply) => admin(request,reply) ? reply.redirect('/admin/settings#' + tab) : undefined);
+  for (const [path, section] of [['customize', 'appearance'], ['score', 'score'], ['options', 'site'], ['resource', 'textures']] as const) {
+    app.get('/admin/' + path, async (request, reply) => {
+      if (!requireAdmin(request, reply)) return reply;
+      return reply.redirect(settingsPath(section));
+    });
     app.post('/admin/' + path,{config:{legacyWrite:true} as any},async(request,reply) => {
       const handler = handlers.get('POST /admin/settings');
       return handler.call(app,request,reply);
@@ -69,12 +68,12 @@ export async function registerManagementRoutes(app: FastifyInstance, handlers: M
     return siteChart();
   });
   app.get('/admin/status',async(request,reply) => {
-    if (!admin(request,reply)) return;
+    if (!requireAdmin(request, reply)) return reply;
     const runtime=await systemStatus(app.version);
     return reply.view('admin/status',{...await pageContext(request,'系统状态'),runtime,mailConfigured:runtime.mailConfigured});
   });
   app.get('/admin/closet/:uid',async(request,reply) => {
-    if (!admin(request,reply)) return;
+    if (!requireAdmin(request, reply)) return reply;
     const owner = await findUserByUid(Number((request.params as any).uid));
     if (!owner) return reply.code(404).view('error',{...await pageContext(request,'用户不存在'),code:404,message:'用户不存在'});
     const q = request.query as Record<string,string>;
@@ -84,7 +83,7 @@ export async function registerManagementRoutes(app: FastifyInstance, handlers: M
     return reply.view('admin/closet',{...await pageContext(request,'管理衣柜'),owner,closet:items.slice((page - 1) * 20,page * 20),total:items.length,page,pages:Math.max(1,Math.ceil(items.length / 20)),keyword,type});
   });
   app.get('/admin/notifications',async(request,reply) => {
-    if (!admin(request,reply)) return;
+    if (!requireAdmin(request, reply)) return reply;
     return reply.view('admin/notifications',{...await pageContext(request,'发送站内通知')});
   });
 }

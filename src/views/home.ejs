@@ -1,9 +1,6 @@
 <% const homePic = (homePicUrl || '/app/bg.webp').replace(/^\.\//, '/'); %>
-<!DOCTYPE html>
-<html lang="<%= htmlLang %>" class="<%= darkMode ? 'dark' : '' %>">
-<head><%- include('partials/head') %></head>
-<body class="home-page home-<%= homeLayout %>" data-page-shell="home" data-user-id="<%= user ? user.uid : 0 %>">
-<header class="home-header <%= homeLayout === 'classic' && transparentNavbar ? 'home-header-overlay' : '' %>">
+<%- include('partials/document-start', { shell: 'home', bodyClass: 'home-page home-' + homeLayout, pageUserId: user?.uid ?? 0 }) %>
+<header class="home-header <%= homeLayout === 'classic' && transparentNavbar ? 'home-header-overlay' : '' %>" data-page-region="home-header">
   <div class="home-container home-header-inner">
     <%- include('partials/brand') %>
     <nav class="home-nav" aria-label="<%= t('home.navigation') %>">
@@ -83,7 +80,5 @@
   </div>
 </main>
 
-<footer class="home-footer"><div class="home-container footer-content"><div><%- include('partials/copyright') %></div><%- include('partials/powered-by') %></div></footer>
-<%- include('partials/scripts') %>
-</body>
-</html>
+<footer class="home-footer" data-page-region="footer"><div class="home-container footer-content"><div><%- include('partials/copyright') %></div><%- include('partials/powered-by') %></div></footer>
+<%- include('partials/document-end') %>

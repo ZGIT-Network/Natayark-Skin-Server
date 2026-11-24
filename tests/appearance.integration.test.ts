@@ -21,7 +21,7 @@ test('admin appearance: validated persistence, homepage layouts and public isola
     uid = user.user.uid;
     await exec('UPDATE users SET permission=2 WHERE uid=?', [uid]);
     await setSessionCookie({ setCookie(key:string,value:string) { cookie = key + '=' + value; } } as any, uid);
-    const settings = await app.inject({ url:'/admin/settings', headers:{cookie} });
+    const settings = await app.inject({ url:'/admin/settings/appearance', headers:{cookie} });
     assert.equal(settings.statusCode, 200);
     assert.match(settings.body, /name="theme_primary"/);
     const csrf = /name="csrf" value="([^"]+)"/.exec(settings.body)?.[1];
@@ -62,7 +62,7 @@ test('admin appearance: validated persistence, homepage layouts and public isola
       const anonymous = await app.inject('/?layout_preview=classic');
       assert.match(anonymous.body, /home-page home-minimal/);
       assert.doesNotMatch(anonymous.body, /首页样式预览/);
-      const reloaded = await app.inject({url:'/admin/settings',headers:{cookie}});
+      const reloaded = await app.inject({url:'/admin/settings/appearance',headers:{cookie}});
       assert.match(reloaded.body, /value="#7847bf"/);
       assert.match(reloaded.body, /value="minimal" checked/);
       assert.match(reloaded.body, /value="large" data-radius="10" selected/);
@@ -72,8 +72,19 @@ test('admin appearance: validated persistence, homepage layouts and public isola
       assert.equal(saved.headers.location, '/admin/settings?saved=1#appearance');
       const page = await app.inject('/');
       for (const color of ['--primary:#335cdb','--primary:#9bb7ff','--background:#f4f6fb','--background:#111725']) assert.ok(page.body.includes(color), color);
-      const reloaded = await app.inject({url:'/admin/settings',headers:{cookie}});
+      const reloaded = await app.inject({url:'/admin/settings/appearance',headers:{cookie}});
       for (const color of ['#335cdb','#9bb7ff','#f4f6fb','#111725']) assert.ok(reloaded.body.includes('value="' + color + '"'), color);
+    });
+    await t.test('theme and homepage have independent saves', async () => {
+      const homeLayout = await getOption('home_layout');
+      const response = await app.inject({
+        method: 'POST', url: '/admin/settings/appearance', headers: { cookie },
+        payload: { csrf, settings_form: 'theme', theme_radius: 'small', home_layout: 'gallery' },
+      });
+      assert.equal(response.statusCode, 303);
+      assert.equal(response.headers.location, '/admin/settings/appearance?saved=1');
+      assert.equal(await getOption('theme_radius'), 'small');
+      assert.equal(await getOption('home_layout'), homeLayout);
     });
     await t.test('operator copyright and project attribution coexist on every page shell', async () => {
       await setOption('copyright_text', 'Operator copyright fixture');

@@ -1,9 +1,8 @@
 <%
   if (typeof t !== 'function') locals.t = function (key) { return key; };
-  const __path = typeof currentPath !== 'undefined' ? currentPath : '/';
 %>
-<header class="topbar">
-  <button type="button" class="btn btn-ghost btn-icon btn-sm lg:hidden" data-sidebar-toggle aria-label="<%= t('nav.open-menu') %>">
+<header class="topbar" data-page-region="topbar">
+  <button type="button" class="btn btn-ghost btn-icon btn-sm lg:hidden" data-sidebar-toggle aria-controls="site-sidebar" aria-expanded="false" aria-label="<%= t('nav.open-menu') %>">
     <%- icon('menu') %>
   </button>
   <a href="/" class="topbar-brand flex items-center gap-2 lg:hidden">
@@ -22,7 +21,7 @@
     <% if (typeof user !== 'undefined' && user) { %>
     <%- include('user-menu') %>
     <% } else { %>
-    <a href="/auth/login" class="btn btn-ghost btn-sm"><span class="hidden sm:inline"><%= t('general.login') %></span></a>
+    <a href="/auth/login" class="btn btn-ghost btn-sm" aria-label="<%= t('general.login') %>"><%- icon('log-in', 'size-4 sm:hidden') %><span class="hidden sm:inline"><%= t('general.login') %></span></a>
     <% if (typeof localLoginEnabled === 'undefined' || localLoginEnabled) { %>
     <a href="/auth/register" class="btn btn-primary btn-sm"><%= t('general.register') %></a>
     <% } %>

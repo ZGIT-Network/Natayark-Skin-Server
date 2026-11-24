@@ -1,6 +1,7 @@
+import { legacySettingsDestination } from './actions/settings.js';
+
 /* Progressive HTML navigation for server-rendered pages. */
-(function () {
-  'use strict';
+export function initNavigation(page) {
   if (window.SiteNavigation || !window.fetch || !window.AbortController) return;
 
   var pending, currentEntry, serial = 0;
@@ -50,13 +51,10 @@
       next.querySelector('[data-site-runtime]')?.getAttribute('src') !== runtime ||
       next.querySelector('[data-site-styles]')?.getAttribute('href') !== stylesheet || scriptText(next) !== customJs;
   }
-  function syncContents(current, fresh) {
-    if (current && fresh && !current.isEqualNode(fresh)) current.replaceChildren(...fresh.childNodes);
-  }
   function updateHead(next) {
     document.title = next.title;
     document.documentElement.lang = next.documentElement.lang;
-    for (var selector of ['meta[name="csrf-token"]', 'meta[name="description"]', '#site-theme', 'style[data-site-custom-css]', 'link[rel="shortcut icon"]']) {
+    for (var selector of ['meta[name="csrf-token"]', 'meta[name="description"]', 'meta[name="site-theme-default"]', '#site-theme', 'style[data-site-custom-css]', 'link[rel="shortcut icon"]']) {
       var current = document.head.querySelector(selector);
       var fresh = next.head.querySelector(selector);
       if (current && fresh) {
@@ -64,42 +62,23 @@
       } else if (fresh) document.head.append(fresh);
       else current?.remove();
     }
+    document.documentElement.dataset.themeDefault = next.head.querySelector('meta[name="site-theme-default"]')?.content || 'system';
     window.__CSRF = document.head.querySelector('meta[name="csrf-token"]')?.content || '';
     window.__USER_ID = Number(next.body.dataset.userId) || 0;
   }
   function replacePage(next, main, fresh) {
-    var shell = document.body.dataset.pageShell;
-    var nextShell = next.body.dataset.pageShell;
-    if (shell === 'app' && nextShell === 'app') {
-      var sidebar = document.querySelector('[data-sidebar]');
-      var nextSidebar = next.querySelector('[data-sidebar]');
-      var nav = sidebar.querySelector('nav');
-      var position = nav.scrollTop;
-      syncContents(nav, nextSidebar.querySelector('nav'));
-      syncContents(sidebar.querySelector('a[href="/user"]'), nextSidebar.querySelector('a[href="/user"]'));
-      syncContents(sidebar.querySelector('.sidebar-brand'), nextSidebar.querySelector('.sidebar-brand'));
-      syncContents(sidebar.querySelector('.sidebar-footer'), nextSidebar.querySelector('.sidebar-footer'));
-      var topbar = document.querySelector('.topbar');
-      var nextTopbar = next.querySelector('.topbar');
-      if (document.documentElement.lang !== next.documentElement.lang) syncContents(topbar, nextTopbar);
-      else {
-        syncContents(topbar.querySelector('[data-topbar-actions]'), nextTopbar.querySelector('[data-topbar-actions]'));
-        syncContents(topbar.querySelector('.topbar-brand'), nextTopbar.querySelector('.topbar-brand'));
-        var quote = topbar.querySelector('[data-site-quote]');
-        var nextQuote = nextTopbar.querySelector('[data-site-quote]');
-        if (quote && !nextQuote) quote.remove();
-        if (!quote && nextQuote) topbar.insertBefore(nextQuote, topbar.querySelector('[data-topbar-actions]'));
+    const shell = document.body.dataset.pageShell;
+    const nextShell = next.body.dataset.pageShell;
+    if (shell === nextShell) {
+      const navScroll = document.querySelector('[data-sidebar] nav')?.scrollTop ?? 0;
+      const regions = new Map(Array.from(next.querySelectorAll('[data-page-region]'), region => [region.dataset.pageRegion, region]));
+      for (const current of document.querySelectorAll('[data-page-region]')) {
+        const replacement = regions.get(current.dataset.pageRegion);
+        if (replacement && !current.isEqualNode(replacement)) current.replaceWith(replacement);
       }
-      syncContents(document.querySelector('.page-footer'), next.querySelector('.page-footer'));
       main.replaceWith(fresh);
-      if (nav.scrollTop !== position) nav.scrollTop = position;
-    } else if (shell === 'home' && nextShell === 'home') {
-      main.replaceWith(fresh);
-      var header = document.querySelector('.home-header');
-      var nextHeader = next.querySelector('.home-header');
-      syncContents(header, nextHeader);
-      header.className = nextHeader.className;
-      syncContents(document.querySelector('.home-footer'), next.querySelector('.home-footer'));
+      const sidebarNav = document.querySelector('[data-sidebar] nav');
+      if (sidebarNav) sidebarNav.scrollTop = navScroll;
     } else {
       document.body.replaceChildren(...next.body.childNodes);
     }
@@ -160,6 +139,9 @@
       if (destination.pathname === url.pathname && destination.search === url.search && !destination.hash) destination.hash = url.hash;
 
       var next = new DOMParser().parseFromString(html, 'text/html');
+      var legacy = legacySettingsDestination(next, destination);
+      if (legacy && legacy.pathname !== destination.pathname) return await visit(legacy.href, options);
+      if (legacy) destination = legacy;
       var fresh = next.querySelector('[data-page-content]');
       if (!task.main || !fresh || useNativePage(next)) {
         nativeVisit(destination.href);
@@ -174,14 +156,14 @@
       window.SiteNavigation.isRendering = true;
       emit('site:before-render', { url: destination.href });
       if (task !== pending || signal.aborted) return;
-      for (var module of ['UI', 'AppActions', 'ApplicationActions', 'SkinPreviews']) window[module]?.unmount();
+      page.unmount();
       task.committed = true;
       replacePage(next, task.main, fresh);
       updateHead(next);
       if (replace) history.replaceState(state, '', destination.href);
       else history.pushState(state, '', destination.href);
       currentEntry = state.natayarkNavigation.id;
-      for (var module of ['UI', 'AppActions', 'ApplicationActions', 'SkinPreviews']) window[module]?.mount();
+      page.mount();
 
       if (position) {
         scrollTo({ left: position.x || 0, top: position.y || 0, behavior: 'instant' });
@@ -273,6 +255,5 @@
       emit('site:before-render', {});
     });
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
-  else init();
-})();
+  init();
+}

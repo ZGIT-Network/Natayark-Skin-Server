@@ -11,11 +11,11 @@ import { requestLocale,localeReturnTo } from '../services/locale.js';
  * Shared template context for every server-rendered page so partials can rely
  * on the same variables regardless of which route group rendered the view.
  */
-export async function pageContext(request: FastifyRequest, title: string): Promise<Record<string, any>> {
-  const user = (request as any).currentUser;
+export async function pageContext(request: FastifyRequest, title = '') {
+  const user = request.currentUser;
   const darkMode = user?.is_dark_mode === 1;
   const locale = requestLocale(request);
-  const pathname = String((request as any).url ?? '/').split('?')[0];
+  const pathname = request.url.split('?')[0];
   return {
     ...(await themeContext()),
     title,
@@ -38,10 +38,8 @@ export async function pageContext(request: FastifyRequest, title: string): Promi
     siteUrl: await getOption('site_url', ''),
     siteDescription: await getOptionLocalized('site_description', locale),
     copyrightText: sanitizeHtml(await getOption('copyright_text', '')),
-    oauthProviders: [],
     localLoginEnabled: await getOptionBool('local_login_enabled', true),
-    announcementHtml: '',
-    csrf: csrfToken((request as any).session),
+    csrf: csrfToken(request.session),
     currentPath: pathname,
     darkMode,
     locale,
@@ -52,6 +50,6 @@ export async function pageContext(request: FastifyRequest, title: string): Promi
     faviconUrl: await getOption('favicon_url', '/favicon.ico'),
     recaptchaSiteKey: await getOption('recaptcha_sitekey',''),
     recaptchaInvisible:await getOptionBool('recaptcha_invisible',false),
-    t: (key: string, values?: Record<string, string | number>) => (request as any).t(key, values),
+    t: (key: string, values?: Record<string, string | number>) => request.t(key, values),
   };
 }

@@ -1,4 +1,4 @@
-import { query, exec } from '../db.js';
+import { afterCommit, exec, query, queryOne, withTransaction } from '../db.js';
 import { config } from '../config.js';
 
 /**
@@ -115,16 +115,39 @@ export async function getOptionBool(name: string, defaultValue: boolean): Promis
 }
 
 export async function setOption(name: string, value: string): Promise<void> {
+  await setOptions({ [name]: value });
+}
+
+export async function withOptionWriteLock<T>(write: () => Promise<T>): Promise<T> {
+  return withTransaction(async () => {
+    await queryOne('SELECT uid FROM users ORDER BY uid LIMIT 1 FOR UPDATE');
+    return write();
+  });
+}
+
+/** Read the committed value after acquiring the option write lock. */
+export async function storedOptionForUpdate(name: string, fallback: string): Promise<string> {
+  const row = await queryOne<{ option_value: string }>(
+    'SELECT option_value FROM options WHERE option_name = ? ORDER BY id DESC LIMIT 1 FOR UPDATE', [name],
+  );
+  return row?.option_value ?? fallback;
+}
+
+export async function setOptions(values: Record<string, string>): Promise<void> {
+  const entries = Object.entries(values);
+  if (entries.length === 0) return;
   // Legacy options.option_name has no unique index. Update every old duplicate,
   // then insert only when absent; ON DUPLICATE KEY would append forever.
-  const { withTransaction, queryOne } = await import('../db.js');
-  await withTransaction(async () => {
-    await exec('SELECT uid FROM users ORDER BY uid LIMIT 1 FOR UPDATE');
-    const existing = await queryOne('SELECT id FROM options WHERE option_name = ? FOR UPDATE', [name]);
-    if (existing) await exec('UPDATE options SET option_value = ? WHERE option_name = ?', [value, name]);
-    else await exec('INSERT INTO options (option_name, option_value) VALUES (?, ?)', [name, value]);
+  await withOptionWriteLock(async () => {
+    for (const [name, value] of entries) {
+      const existing = await queryOne('SELECT id FROM options WHERE option_name = ? FOR UPDATE', [name]);
+      if (existing) await exec('UPDATE options SET option_value = ? WHERE option_name = ?', [value, name]);
+      else await exec('INSERT INTO options (option_name, option_value) VALUES (?, ?)', [name, value]);
+    }
+    afterCommit(() => {
+      for (const [name, value] of entries) cache.data.set(name, value);
+    });
   });
-  cache.data.set(name, value);
 }
 
 /** A translated value overrides the default; English is the final fallback. */
