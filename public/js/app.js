@@ -4,6 +4,7 @@
   var active;
   function mount() {
   if(active)active.abort();
+  if(document.body?.dataset.pageShell === 'home')return;
   var scope=active=new AbortController();
   function on(target,event,handler){target.addEventListener(event,handler,{signal:scope.signal});}
   function navigate(url){if(!scope.signal.aborted){if(window.SiteNavigation)window.SiteNavigation.visit(url);else window.location.href=url;}}
@@ -55,8 +56,10 @@
     return Promise.resolve(window.prompt(options.title || '请输入', options.value || ''));
   }
 
-  function reloadLater(delay) {
-    setTimeout(function () { if(!scope.signal.aborted){if(window.SiteNavigation)window.SiteNavigation.refresh();else window.location.reload();} }, delay || 450);
+  function refreshPage() {
+    if (scope.signal.aborted) return;
+    if (window.SiteNavigation) window.SiteNavigation.refresh();
+    else window.location.reload();
   }
 
   function formError(form, message) {
@@ -113,7 +116,7 @@
       if (submit) submit.disabled = true;
       api('POST', '/api/player', { name: name }).then(function () {
         closeDialogOf(form);
-        reloadLater();
+        refreshPage();
       }).catch(function (error) {
         if (submit) submit.disabled = false;
         formError(form, error.message);
@@ -135,13 +138,13 @@
         if (!newName) return;
         var renamed = await api('PUT', '/api/player/' + element.getAttribute('data-pid') + '/name', { name: newName });
         showMessage(renamed.message || '重命名成功');
-        reloadLater();
+        refreshPage();
       } else if (action === 'rename-texture') {
         var textureName = await promptAction({ title: '重命名材质', label: '材质名称', value: element.getAttribute('data-name') || '', maxLength: 50 });
         if (!textureName) return;
         await api('PUT', '/texture/' + element.getAttribute('data-tid') + '/name', { name: textureName });
         showMessage('材质名称已更新');
-        reloadLater();
+        refreshPage();
       } else if (action === 'delete-player') {
         var deleteName = element.getAttribute('data-name') || '该角色';
         var confirmed = await confirmAction({
@@ -153,7 +156,7 @@
         if (!confirmed) return;
         var deleted = await api('DELETE', '/api/player/' + element.getAttribute('data-pid'));
         showMessage(deleted.message || '角色已删除');
-        reloadLater();
+        refreshPage();
       } else if (action === 'use-texture') {
         var pid = element.getAttribute('data-pid');
         var type = element.getAttribute('data-type');
@@ -162,12 +165,12 @@
         var used = await api('PUT', '/api/player/' + pid + '/textures', body);
         showMessage(used.message || '材质已更新');
         closeDialogOf(element);
-        reloadLater();
+        refreshPage();
       } else if (action === 'clear-texture') {
         var cleared = await api('DELETE', '/api/player/' + element.getAttribute('data-pid') + '/textures/' + element.getAttribute('data-type'));
         showMessage(cleared.message || '材质已清除');
         closeDialogOf(element);
-        reloadLater();
+        refreshPage();
       } else if (action === 'rename-closet') {
         var closetName = await promptAction({
           title: '重命名衣柜物品', label: '新的名称', value: element.getAttribute('data-name') || '', maxLength: 50,
@@ -175,27 +178,27 @@
         if (closetName === null) return;
         var closetRenamed = await api('PUT', '/api/closet/' + element.getAttribute('data-tid'), { name: closetName });
         showMessage(closetRenamed.message || '重命名成功');
-        reloadLater();
+        refreshPage();
       } else if (action === 'remove-closet') {
         var remove = await confirmAction({ title: '移出衣柜', description: '确认将这件材质移出衣柜？', confirmText: '移除', danger: true });
         if (!remove) return;
         var managedOwner = element.getAttribute('data-owner');
         var removed = await api('DELETE', managedOwner ? '/api/admin/closet/' + managedOwner : '/api/closet/' + element.getAttribute('data-tid'), managedOwner ? {tid:Number(element.getAttribute('data-tid'))} : undefined);
         showMessage(removed.message || '已移出衣柜');
-        reloadLater();
+        refreshPage();
       } else if (action === 'add-closet') {
         var added = await api('POST', '/api/closet', { tid: parseInt(element.getAttribute('data-tid'), 10) });
         showMessage(added.message || '已添加到衣柜');
-        reloadLater();
+        refreshPage();
       } else if (action === 'read-all-notifications') {
         element.disabled = true;
-        try { var read = await api('POST','/user/notifications/all'); showMessage(read.message); reloadLater(); }
+        try { var read = await api('POST','/user/notifications/all'); showMessage(read.message); refreshPage(); }
         finally { element.disabled = false; }
       } else if (action === 'toggle-privacy') {
         var makePublic = element.getAttribute('data-public') !== '1';
         var toggled = await api('PUT', '/api/skinlib/' + element.getAttribute('data-tid') + '/privacy', { public: makePublic ? '1' : '0' });
         showMessage(toggled.message || '已更新');
-        reloadLater();
+        refreshPage();
       } else if (action === 'delete-texture') {
         var removeTexture = await confirmAction({
           title: '删除材质', description: '确认删除该材质？使用它的角色将失去该材质。', confirmText: '删除', danger: true,
@@ -227,7 +230,7 @@
         }
         var reviewed = await api('POST', '/api/admin/report/' + element.getAttribute('data-id') + '/review', { approve: approve ? '1' : '0' });
         showMessage(reviewed.message || '已处理');
-        reloadLater();
+        refreshPage();
       } else if (action === 'admin-edit-user') {
         var userDialog = document.getElementById('dialog-edit-user');
         if (!userDialog) return;
@@ -246,7 +249,7 @@
         if (!removeUser) return;
         var userDeleted = await api('DELETE', '/api/admin/user/' + element.getAttribute('data-uid'));
         showMessage(userDeleted.message || '用户已删除');
-        reloadLater();
+        refreshPage();
       } else if (action === 'admin-edit-player') {
         var playerDialog = document.getElementById('dialog-edit-player');
         if (!playerDialog) return;
@@ -265,13 +268,13 @@
         if (!removePlayer) return;
         var playerDeleted = await api('DELETE', '/api/admin/player/' + element.getAttribute('data-pid'));
         showMessage(playerDeleted.message || '角色已删除');
-        reloadLater();
+        refreshPage();
       } else if (action === 'admin-delete-texture') {
         var removeTextureAdmin = await confirmAction({ title: '删除材质', description: '确认删除该材质？', confirmText: '删除', danger: true });
         if (!removeTextureAdmin) return;
         var adminTextureDeleted = await api('DELETE', '/api/skinlib/' + element.getAttribute('data-tid'));
         showMessage(adminTextureDeleted.message || '材质已删除');
-        reloadLater();
+        refreshPage();
       }
     } catch (error) {
       showMessage(error.message, true);
@@ -299,7 +302,7 @@
       showMessage(data.message || '已更新');
     }).catch(function (error) {
       showMessage(error.message, true);
-      reloadLater(900);
+      refreshPage();
     });
   });
 
@@ -321,7 +324,7 @@
       })).then(function () {
         showMessage('已保存');
         closeDialogOf(form);
-        reloadLater();
+        refreshPage();
       }).catch(function (error) {
         formError(form, error.message);
       });
@@ -345,7 +348,7 @@
       })).then(function () {
         showMessage('已保存');
         closeDialogOf(form);
-        reloadLater();
+        refreshPage();
       }).catch(function (error) {
         formError(form, error.message);
       });
@@ -382,7 +385,7 @@
   document.querySelectorAll('form[data-action="admin-add-closet"]').forEach(function (form) {
     on(form, 'submit', async function (event) {
       event.preventDefault(); var button = form.querySelector('[type="submit"]'); button.disabled = true;
-      try { var result = await api('POST','/api/admin/closet/' + form.dataset.owner,{tid:Number(form.elements.tid.value)}); showMessage(result.message); reloadLater(); }
+      try { var result = await api('POST','/api/admin/closet/' + form.dataset.owner,{tid:Number(form.elements.tid.value)}); showMessage(result.message); refreshPage(); }
       catch (error) { button.disabled = false; showMessage(error.message,true); }
     });
   });
@@ -392,7 +395,7 @@
       var button = form.querySelector('[type="submit"]');
       button.disabled = true;
       api('PUT', '/texture/' + form.dataset.tid + '/type', { type: form.elements.type.value }).then(function () {
-        showMessage('皮肤模型已更新'); reloadLater();
+        showMessage('皮肤模型已更新'); refreshPage();
       }).catch(function (error) { button.disabled = false; showMessage(error.message, true); });
     });
   });
@@ -420,7 +423,7 @@
       }).then(function (data) {
         showMessage(data.message || '举报已提交');
         closeDialogOf(form);
-        reloadLater();
+        refreshPage();
       }).catch(function (error) {
         formError(form, error.message);
       });

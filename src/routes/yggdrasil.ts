@@ -38,6 +38,7 @@ import { issuer } from '../services/oidc.js';
 import { uploadTextureDirect } from './helpers.js';
 import { registerMinecraftServicesRoutes } from './minecraft-services.js';
 import { socialStorageReady } from '../services/friends.js';
+import { APP_VERSION } from '../version.js';
 
 // ---------------------------------------------------------------------------
 // Yggdrasil error responses: { error, errorMessage }
@@ -90,7 +91,7 @@ export async function yggdrasilMetadata(): Promise<Record<string, any>> {
     meta: {
       serverName: await serverName(),
       implementationName: 'Natayark Skin Server',
-      implementationVersion: '1.1.3',
+      implementationVersion: APP_VERSION,
       links: { homepage: await getOption('site_url', '/'), register: `${await getOption('site_url', '')}/auth/register` },
       'feature.non_email_login': !(await getOptionBool('ygg_disable_authserver', false)),
       'feature.openid_configuration_url': `${await issuer()}/.well-known/openid-configuration`,

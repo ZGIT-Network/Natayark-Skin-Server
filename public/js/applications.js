@@ -3,11 +3,13 @@
   var active;
   function mount(){
   if(active)active.abort();
+  var form = document.getElementById('create-client');
+  var tokenForm = document.getElementById('create-personal-token');
+  if (!form && !tokenForm) return;
   var scope=active=new AbortController();
   function on(target,event,handler){target.addEventListener(event,handler,{signal:scope.signal});}
   function refresh(){if(!scope.signal.aborted){if(window.SiteNavigation)window.SiteNavigation.refresh();else location.reload();}}
 
-  var form = document.getElementById('create-client');
   var message = document.getElementById('client-message');
 
   async function send(method, url, body) {
@@ -54,7 +56,6 @@
       if (window.UI) window.UI.toast(error.message, 'error');
     }
   });
-  var tokenForm = document.getElementById('create-personal-token');
   if (tokenForm) on(tokenForm, 'submit',async function (event) {
     event.preventDefault(); var button = tokenForm.querySelector('[type="submit"]'); button.disabled = true;
     try {

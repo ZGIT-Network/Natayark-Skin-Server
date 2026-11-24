@@ -84,12 +84,6 @@
 </main>
 
 <footer class="home-footer"><div class="home-container footer-content"><div><%- include('partials/copyright') %></div><%- include('partials/powered-by') %></div></footer>
-<script>
-  window.__CSRF = <%- JSON.stringify(csrf) %>;
-  window.__USER_ID = <%- JSON.stringify(user ? user.uid : 0) %>;
-</script>
-<script src="/js/ui.js?v=12"></script>
-<script src="/js/navigation.js?v=12"></script>
-<% if (customJs) { %><script><%- customJs %></script><% } %>
+<%- include('partials/scripts') %>
 </body>
 </html>

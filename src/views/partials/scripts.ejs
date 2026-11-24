@@ -1,0 +1,10 @@
+<script>
+  window.__CSRF = <%- JSON.stringify(typeof csrf !== 'undefined' ? csrf : '') %>;
+  window.__USER_ID = <%- JSON.stringify(typeof user !== 'undefined' && user ? user.uid : 0) %>;
+</script>
+<% if (typeof customJs !== 'undefined' && customJs) { %>
+<script src="/vendor/site.js?v=2" data-site-runtime></script>
+<script data-site-custom-js><%- customJs %></script>
+<% } else { %>
+<script src="/vendor/site.js?v=2" data-site-runtime defer></script>
+<% } %>

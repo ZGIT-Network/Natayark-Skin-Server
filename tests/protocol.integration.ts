@@ -11,6 +11,7 @@ import { createClient, validateScopes, verifyPkce, jwksDocument, issuer, saveGra
 import { SCOPES, issueAccessToken, verifyAccessToken, ensureSigningKey, getPrivateKey } from '../src/services/token.js';
 import { userUuidFromUid, profileFromUuid, serializeProfile } from '../src/services/profile.js';
 import { hashPassword } from '../src/services/cipher.js';
+import { APP_VERSION } from '../src/version.js';
 
 assert.match(config.db.tablePrefix, /^dev_/, 'Protocol integration tests require an isolated dev_ table prefix');
 const suffix = crypto.randomBytes(4).toString('hex');
@@ -141,6 +142,7 @@ try {
   const foreignJoin = await call('/api/yggdrasil/sessionserver/session/minecraft/join', { accessToken: classic.accessToken, selectedProfile: second, serverId: 'wrong-profile' });
   check(foreignJoin.statusCode === 403, 'Foreign profile join rejected');
   const metadata = await yggdrasilMetadata();
+  check(metadata.meta.implementationVersion === APP_VERSION, 'Authlib metadata reports the package version');
   check(metadata.meta['feature.openid_configuration_url'].includes('/.well-known/openid-configuration') && typeof metadata.meta.links === 'object', 'Authlib metadata advertises Connect in meta');
   const signed = await serializeProfile((await profileFromUuid(first))!, false);
   const texturePayload = signed.properties[0];

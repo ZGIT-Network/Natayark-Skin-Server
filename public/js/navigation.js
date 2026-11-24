@@ -1,240 +1,278 @@
-/* Progressive HTML navigation: keep the document and shared application shell alive. */
+/* Progressive HTML navigation for server-rendered pages. */
 (function () {
   'use strict';
   if (window.SiteNavigation || !window.fetch || !window.AbortController) return;
-  var pending, serial=0, currentUrl=location.href, entrance=[];
-  var historyIndex=Number.isInteger(history.state?.natayarkNavigation?.index)?history.state.natayarkNavigation.index:0;
-  var reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-  var scripts=new Map();
-  var assets={'/js/app.js':'AppActions','/js/applications.js':'ApplicationActions','/vendor/skinview3d.js':'SkinPreviews'};
-  function emit(name,detail){document.dispatchEvent(new CustomEvent(name,{detail:detail}));}
-  function eligible(url){return url.origin===location.origin && !url.searchParams.has('download') && /^\/(?:$|user(?:\/|$)|admin(?:\/|$)|skinlib(?:\/|$))/.test(url.pathname);}
-  function id(){return Date.now().toString(36)+'-'+(++serial);}
-  function record(){
-    var state=Object.assign({},history.state),previous=state.natayarkNavigation||{};
-    state.natayarkNavigation={id:previous.id||id(),index:previous.index??historyIndex,x:scrollX,y:scrollY,sidebar:document.querySelector('[data-sidebar] nav')?.scrollTop||0};
-    history.replaceState(state,'',location.href);
-    return state;
+
+  var pending, currentEntry, serial = 0;
+  var currentUrl = location.href;
+  var positions = new Map();
+  var runtime = document.querySelector('[data-site-runtime]')?.getAttribute('src');
+  var stylesheet = document.querySelector('[data-site-styles]')?.getAttribute('href');
+  var reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  var customJs, pageTransition;
+
+  function emit(name, detail) {
+    document.dispatchEvent(new CustomEvent(name, { detail: detail }));
   }
-  function cancel(reason){
-    if(!pending)return;
-    pending.controller.abort(reason||'cancelled');
-    pending.animations.forEach(animation=>animation.cancel());
+  function animatePage(main) {
+    pageTransition?.cancel();
+    pageTransition = null;
+    if (reducedMotion.matches || !main?.animate) return;
+    pageTransition = main.animate([
+      { opacity: 0.76, transform: 'translateY(6px)' },
+      { opacity: 1, transform: 'translateY(0)' },
+    ], { id: 'page-enter', duration: 200, easing: 'cubic-bezier(.22,1,.36,1)' });
   }
-  function clearEntrance(){
-    entrance.forEach(animation=>animation.cancel());
-    entrance=[];
+  function eligible(url) {
+    return url.origin === location.origin && !url.searchParams.has('download') && /^\/(?:$|user(?:\/|$)|admin(?:\/|$)|skinlib(?:\/|$))/.test(url.pathname);
   }
-  function motionTargets(main){
-    if(!main)return [];
-    var targets=[];
-    for(var child of main.children){
-      if(child.matches('script,style,dialog,[hidden],.page-skeleton'))continue;
-      if(child.matches('.grid,.editor-layout,.library-grid'))targets.push(...child.children);
-      else targets.push(child);
+  function entryState(state) {
+    if (state?.natayarkNavigation?.id) return state;
+    return Object.assign({}, state, { natayarkNavigation: { id: Date.now().toString(36) + '-' + (++serial) } });
+  }
+  function trackEntry(state) {
+    var tagged = entryState(state);
+    if (tagged !== state) history.replaceState(tagged, '', location.href);
+    currentEntry = tagged.natayarkNavigation.id;
+    currentUrl = location.href;
+  }
+  function rememberPosition() {
+    var position = { x: scrollX, y: scrollY, sidebar: document.querySelector('[data-sidebar] nav')?.scrollTop || 0 };
+    if (currentEntry) positions.set(currentEntry, position);
+    return position;
+  }
+  function scriptText(doc) {
+    return doc.querySelector('[data-site-custom-js]')?.textContent || '';
+  }
+  function useNativePage(next) {
+    return !next.body.dataset.pageShell || next.body.dataset.pageShell === 'auth' ||
+      next.body.dataset.userId !== document.body.dataset.userId ||
+      next.querySelector('[data-site-runtime]')?.getAttribute('src') !== runtime ||
+      next.querySelector('[data-site-styles]')?.getAttribute('href') !== stylesheet || scriptText(next) !== customJs;
+  }
+  function syncContents(current, fresh) {
+    if (current && fresh && !current.isEqualNode(fresh)) current.replaceChildren(...fresh.childNodes);
+  }
+  function updateHead(next) {
+    document.title = next.title;
+    document.documentElement.lang = next.documentElement.lang;
+    for (var selector of ['meta[name="csrf-token"]', 'meta[name="description"]', '#site-theme', 'style[data-site-custom-css]', 'link[rel="shortcut icon"]']) {
+      var current = document.head.querySelector(selector);
+      var fresh = next.head.querySelector(selector);
+      if (current && fresh) {
+        if (!current.isEqualNode(fresh)) current.replaceWith(fresh);
+      } else if (fresh) document.head.append(fresh);
+      else current?.remove();
     }
-    return targets.filter(function(element){
-      var rect=element.getBoundingClientRect();
-      return element.animate && !element.matches('script,style,dialog,[hidden]') && rect.width>0 && rect.height>0 && rect.bottom>0 && rect.top<innerHeight;
-    }).slice(0,16);
+    window.__CSRF = document.head.querySelector('meta[name="csrf-token"]')?.content || '';
+    window.__USER_ID = Number(next.body.dataset.userId) || 0;
   }
-  function offset(element,direction,distance,y){
-    var rect=element.getBoundingClientRect();
-    var room=direction>0?document.documentElement.clientWidth-rect.right:rect.left;
-    return 'translate3d('+(direction*Math.max(0,Math.min(distance,room-1)))+'px,'+y+'px,0)';
-  }
-  function enterPage(main,direction){
-    clearEntrance();
-    if(reducedMotion.matches)return;
-    var batch=motionTargets(main).map(function(element,index){
-      return element.animate([
-        {opacity:0.65,transform:offset(element,direction,element.matches('.page-header')?10:16,element.matches('.page-header')?0:6)},
-        {opacity:1,transform:'translate3d(0,0,0)'}
-      ],{id:'page-enter',duration:260,delay:Math.min(index*22,66),easing:'cubic-bezier(.22,1,.36,1)',fill:'backwards'});
-    });
-    entrance=batch;
-    Promise.all(batch.map(animation=>animation.finished.catch(function(){}))).then(function(){
-      if(entrance===batch)entrance=[];
-      batch.forEach(animation=>animation.cancel());
-    });
-  }
-  async function loadAsset(src){
-    var url=new URL(src,location.href),module=assets[url.pathname];
-    if(!module || window[module])return;
-    if(!scripts.has(url.pathname))scripts.set(url.pathname,new Promise(function(resolve,reject){
-      var script=document.createElement('script');script.src=url.href;
-      script.onload=resolve;script.onerror=function(){scripts.delete(url.pathname);script.remove();reject(new Error('页面组件加载失败'));};
-      document.body.appendChild(script);
-    }));
-    await scripts.get(url.pathname);
-    if(!window[module]){scripts.delete(url.pathname);throw new Error('页面组件未能初始化');}
-  }
-  function copyContents(current,next){if(current&&next)current.replaceChildren(...Array.from(next.childNodes).map(node=>document.importNode(node,true)));}
-  function updateHead(next){
-    document.title=next.title;document.documentElement.lang=next.documentElement.lang;
-    for(var selector of ['meta[name="csrf-token"]','meta[name="description"]','#site-theme','style[data-site-custom-css]','link[rel="shortcut icon"]']){
-      var old=document.head.querySelector(selector),fresh=next.head.querySelector(selector);
-      if(fresh){var clone=document.importNode(fresh,true);if(old)old.replaceWith(clone);else document.head.appendChild(clone);}else if(old)old.remove();
+  function replacePage(next, main, fresh) {
+    var shell = document.body.dataset.pageShell;
+    var nextShell = next.body.dataset.pageShell;
+    if (shell === 'app' && nextShell === 'app') {
+      var sidebar = document.querySelector('[data-sidebar]');
+      var nextSidebar = next.querySelector('[data-sidebar]');
+      var nav = sidebar.querySelector('nav');
+      var position = nav.scrollTop;
+      syncContents(nav, nextSidebar.querySelector('nav'));
+      syncContents(sidebar.querySelector('a[href="/user"]'), nextSidebar.querySelector('a[href="/user"]'));
+      syncContents(sidebar.querySelector('.sidebar-brand'), nextSidebar.querySelector('.sidebar-brand'));
+      syncContents(sidebar.querySelector('.sidebar-footer'), nextSidebar.querySelector('.sidebar-footer'));
+      var topbar = document.querySelector('.topbar');
+      var nextTopbar = next.querySelector('.topbar');
+      if (document.documentElement.lang !== next.documentElement.lang) syncContents(topbar, nextTopbar);
+      else {
+        syncContents(topbar.querySelector('[data-topbar-actions]'), nextTopbar.querySelector('[data-topbar-actions]'));
+        syncContents(topbar.querySelector('.topbar-brand'), nextTopbar.querySelector('.topbar-brand'));
+        var quote = topbar.querySelector('[data-site-quote]');
+        var nextQuote = nextTopbar.querySelector('[data-site-quote]');
+        if (quote && !nextQuote) quote.remove();
+        if (!quote && nextQuote) topbar.insertBefore(nextQuote, topbar.querySelector('[data-topbar-actions]'));
+      }
+      syncContents(document.querySelector('.page-footer'), next.querySelector('.page-footer'));
+      main.replaceWith(fresh);
+      if (nav.scrollTop !== position) nav.scrollTop = position;
+    } else if (shell === 'home' && nextShell === 'home') {
+      main.replaceWith(fresh);
+      var header = document.querySelector('.home-header');
+      var nextHeader = next.querySelector('.home-header');
+      syncContents(header, nextHeader);
+      header.className = nextHeader.className;
+      syncContents(document.querySelector('.home-footer'), next.querySelector('.home-footer'));
+    } else {
+      document.body.replaceChildren(...next.body.childNodes);
     }
-    window.__CSRF=next.querySelector('meta[name="csrf-token"]')?.content||'';
-    window.__USER_ID=Number(next.body.dataset.userId)||0;
-    document.querySelectorAll('input[type="hidden"][name="csrf"],input[type="hidden"][name="_token"]').forEach(input=>{input.value=window.__CSRF;});
+    document.body.className = next.body.className;
+    document.body.dataset.pageShell = nextShell;
+    document.body.dataset.userId = next.body.dataset.userId;
   }
-  function replacePage(next){
-    var main=document.querySelector('[data-page-content]'),fresh=next.querySelector('[data-page-content]');
-    var shell=document.body.dataset.pageShell;
-    var localeChanged=document.documentElement.lang!==next.documentElement.lang;
-    if(shell==='app' && next.body.dataset.pageShell==='app'){
-      var sidebar=document.querySelector('[data-sidebar]'),position=sidebar?.querySelector('nav')?.scrollTop||0;
-      copyContents(sidebar?.querySelector('nav'),next.querySelector('[data-sidebar] nav'));
-      copyContents(sidebar?.querySelector('a[href="/user"]'),next.querySelector('[data-sidebar] a[href="/user"]'));
-      copyContents(document.querySelector('.sidebar-brand'),next.querySelector('.sidebar-brand'));
-      if(localeChanged){
-        copyContents(document.querySelector('.topbar'),next.querySelector('.topbar'));
-        copyContents(sidebar?.querySelector('.sidebar-footer'),next.querySelector('[data-sidebar] .sidebar-footer'));
-      }else{
-        copyContents(document.querySelector('.topbar [data-user-menu]'),next.querySelector('.topbar [data-user-menu]'));
-        copyContents(document.querySelector('.topbar [data-locale-menu]'),next.querySelector('.topbar [data-locale-menu]'));
-        var quote=document.querySelector('.topbar [data-site-quote]'),nextQuote=next.querySelector('.topbar [data-site-quote]');
-        if(quote&&!nextQuote)quote.remove();
-        else if(!quote&&nextQuote)document.querySelector('.topbar').insertBefore(document.importNode(nextQuote,true),document.querySelector('[data-topbar-actions]'));
-      }
-      copyContents(document.querySelector('.page-footer'),next.querySelector('.page-footer'));
-      main.replaceWith(document.importNode(fresh,true));
-      if(sidebar)sidebar.querySelector('nav').scrollTop=position;
-    }else if(shell==='home' && next.body.dataset.pageShell==='home'){
-      main.replaceWith(document.importNode(fresh,true));
-      copyContents(document.querySelector('.home-header'),next.querySelector('.home-header'));
-      document.querySelector('.home-header').className=next.querySelector('.home-header').className;
-      copyContents(document.querySelector('.home-footer'),next.querySelector('.home-footer'));
-      document.body.className=next.body.className;
-    }else{
-      document.body.replaceChildren(...Array.from(next.body.childNodes).map(node=>document.importNode(node,true)));
-      document.body.className=next.body.className;
+  function stopProgress(task) {
+    if (task !== pending) return;
+    task.main?.removeAttribute('aria-busy');
+    document.documentElement.removeAttribute('data-navigation-pending');
+    pending = null;
+    window.SiteNavigation.isRendering = false;
+    window.SiteNavigation.isNavigating = false;
+    emit('site:navigation-end', {});
+  }
+
+  async function visit(href, options = {}) {
+    var url = new URL(href, location.href);
+    var replace = options.pop || options.replace;
+    function nativeVisit(destination) {
+      if (replace) location.replace(destination);
+      else location.assign(destination);
     }
-    document.body.dataset.pageShell=next.body.dataset.pageShell;
-    document.body.dataset.userId=next.body.dataset.userId;
-  }
-  async function visit(href,options){
-    options=options||{};
-    var url=new URL(href,location.href);
-    if(!eligible(url) || document.body.dataset.pageShell==='auth'){location.assign(url.href);return;}
-    var interruptedPop=pending?.pop;
-    cancel('superseded');
-    var saved=options.pop?options.state:interruptedPop?history.state:record();
-    var targetIndex=saved?.natayarkNavigation?.index;
-    var direction=options.pop && (!Number.isInteger(targetIndex) || targetIndex<historyIndex)?-1:1;
-    var task=pending={controller:new AbortController(),animations:[],pop:!!options.pop};
-    window.SiteNavigation.isNavigating=true;
-    var timeout=setTimeout(function(){task.controller.abort('timeout');},15000);
-    emit('site:navigation-start',{url:url.href});
-    try{
-      var response,html,destination,localeVersion;
-      do{
-        // A navigation racing a language save must render the newly saved preference.
-        if(window.UI?.localePending)await window.UI.localePending.catch(function(){});
-        localeVersion=window.UI?.localeVersion||0;
-        response=await fetch(url.href,{credentials:'same-origin',cache:'no-store',headers:{Accept:'text/html'},signal:task.controller.signal});
-        if(task!==pending || task.controller.signal.aborted)return;
-        destination=new URL(response.url);
-        if(destination.origin===url.origin && destination.pathname===url.pathname && destination.search===url.search && !destination.hash)destination.hash=url.hash;
-        if(destination.origin!==location.origin || !response.headers.get('content-type')?.includes('text/html') || response.headers.get('content-disposition')?.includes('attachment')){location.assign(destination.href);return;}
-        html=await response.text();
-        if(window.UI?.localePending)await window.UI.localePending.catch(function(){});
-      }while(localeVersion!==(window.UI?.localeVersion||0));
-      var next=new DOMParser().parseFromString(html,'text/html');
-      if(!next.querySelector('[data-page-content]') || !next.body.dataset.pageShell || next.body.dataset.userId!==document.body.dataset.userId || next.body.dataset.pageShell==='auth'){
-        location.assign(destination.href);return;
+    if (!eligible(url) || document.body.dataset.pageShell === 'auth') {
+      nativeVisit(url.href);
+      return;
+    }
+
+    pending?.controller.abort('superseded');
+    var task = pending = { controller: new AbortController(), pop: !!options.pop, refresh: !!options.refresh, main: document.querySelector('[data-page-content]') };
+    var signal = task.controller.signal;
+    window.SiteNavigation.isNavigating = true;
+    document.documentElement.setAttribute('data-navigation-pending', '');
+    task.main?.setAttribute('aria-busy', 'true');
+    var timeout = setTimeout(function () { task.controller.abort('timeout'); }, 15000);
+    emit('site:navigation-start', { url: url.href });
+    try {
+      var response, html, destination, localeVersion;
+      do {
+        // Revalidate if a language change completes during the request.
+        if (window.UI?.localePending) await window.UI.localePending.catch(function () {});
+        if (task !== pending) return;
+        localeVersion = window.UI?.localeVersion || 0;
+        response = await fetch(url.href, { credentials: 'same-origin', cache: 'no-store', headers: { Accept: 'text/html' }, signal: signal });
+        if (task !== pending) return;
+        if (signal.aborted) throw new Error('Navigation interrupted');
+        destination = new URL(response.url);
+        if (destination.origin !== location.origin || !response.headers.get('content-type')?.includes('text/html') || response.headers.get('content-disposition')?.includes('attachment')) {
+          nativeVisit(destination.href);
+          return;
+        }
+        html = await response.text();
+        if (window.UI?.localePending) await window.UI.localePending.catch(function () {});
+      } while (!signal.aborted && localeVersion !== (window.UI?.localeVersion || 0));
+      if (task !== pending) return;
+      if (signal.aborted) throw new Error('Navigation interrupted');
+      if (destination.pathname === url.pathname && destination.search === url.search && !destination.hash) destination.hash = url.hash;
+
+      var next = new DOMParser().parseFromString(html, 'text/html');
+      var fresh = next.querySelector('[data-page-content]');
+      if (!task.main || !fresh || useNativePage(next)) {
+        nativeVisit(destination.href);
+        return;
       }
-      if(task!==pending || task.controller.signal.aborted)return;
-      var sources=Array.from(next.querySelectorAll('script[src]')).map(script=>script.getAttribute('src'));
-      // Server-rendered HTML is data here. Never eval arbitrary response scripts.
-      next.querySelectorAll('script').forEach(script=>script.remove());
-      // Load optional modules before replacing the working page; cancellation stays safe.
-      window.SiteNavigation.isRendering=true;
-      for(var src of sources)await loadAsset(src);
-      if(task!==pending || task.controller.signal.aborted)return;
-      emit('site:before-render',{url:destination.href});
-      var main=document.querySelector('[data-page-content]');
-      clearEntrance();
-      if(!reducedMotion.matches){
-        task.animations=motionTargets(main).map(function(element){
-          return element.animate([
-            {opacity:1,transform:'translate3d(0,0,0)'},
-            {opacity:0.8,transform:offset(element,-direction,6,-2)}
-          ],{id:'page-exit',duration:80,easing:'cubic-bezier(.4,0,1,1)',fill:'forwards'});
-        });
-        await Promise.all(task.animations.map(animation=>animation.finished.catch(function(){})));
+      // Keep response scripts inert. The shared runtime mounts the new content itself.
+      next.querySelectorAll('script').forEach(script => script.remove());
+      var state = entryState(options.pop ? options.state : replace ? history.state : null);
+      var previousPosition = rememberPosition();
+      var position = options.pop ? positions.get(state.natayarkNavigation.id) || state.natayarkNavigation : options.keepScroll ? previousPosition : null;
+
+      window.SiteNavigation.isRendering = true;
+      emit('site:before-render', { url: destination.href });
+      if (task !== pending || signal.aborted) return;
+      for (var module of ['UI', 'AppActions', 'ApplicationActions', 'SkinPreviews']) window[module]?.unmount();
+      task.committed = true;
+      replacePage(next, task.main, fresh);
+      updateHead(next);
+      if (replace) history.replaceState(state, '', destination.href);
+      else history.pushState(state, '', destination.href);
+      currentEntry = state.natayarkNavigation.id;
+      for (var module of ['UI', 'AppActions', 'ApplicationActions', 'SkinPreviews']) window[module]?.mount();
+
+      if (position) {
+        scrollTo({ left: position.x || 0, top: position.y || 0, behavior: 'instant' });
+        var sidebar = document.querySelector('[data-sidebar] nav');
+        if (sidebar && options.pop) sidebar.scrollTop = position.sidebar || 0;
+      } else if (destination.hash) {
+        try { document.getElementById(decodeURIComponent(destination.hash.slice(1)))?.scrollIntoView({ behavior: 'instant' }); } catch {}
+      } else scrollTo({ left: 0, top: 0, behavior: 'instant' });
+
+      var heading = fresh.querySelector('h1');
+      if (heading && !options.keepScroll) {
+        heading.tabIndex = -1;
+        heading.focus({ preventScroll: true });
       }
-      if(window.UI?.localePending)await window.UI.localePending.catch(function(){});
-      if(task!==pending || task.controller.signal.aborted)return;
-      if(localeVersion!==(window.UI?.localeVersion||0))return visit(url.href,options);
-      window.SiteNavigation.isRendering=true;
-      for(var module of ['UI','AppActions','ApplicationActions','SkinPreviews'])window[module]?.unmount?.();
-      task.committed=true;
-      replacePage(next);updateHead(next);
-      var state=options.pop?(saved||{}):options.replace?(saved||{}):{natayarkNavigation:{id:id(),index:(targetIndex??historyIndex)+1,x:0,y:0,sidebar:0}};
-      if(options.pop || options.replace)history.replaceState(state,'',destination.href);else history.pushState(state,'',destination.href);
-      historyIndex=state.natayarkNavigation?.index??(options.pop?historyIndex-1:historyIndex);
-      currentUrl=location.href;
-      window.UI?.mount();
-      if(sources.some(src=>new URL(src,location.href).pathname==='/js/app.js'))window.AppActions?.mount();
-      if(sources.some(src=>new URL(src,location.href).pathname==='/js/applications.js'))window.ApplicationActions?.mount();
-      if(document.querySelector('[data-skin-viewer]'))window.SkinPreviews?.mount();
-      var position=state.natayarkNavigation;
-      if(options.pop || options.keepScroll){scrollTo({left:position?.x||0,top:position?.y||0,behavior:'instant'});var sidebar=document.querySelector('[data-sidebar] nav');if(sidebar && options.pop)sidebar.scrollTop=position?.sidebar||0;}
-      else if(destination.hash){try{document.getElementById(decodeURIComponent(destination.hash.slice(1)))?.scrollIntoView();}catch{} }
-      else scrollTo({left:0,top:0,behavior:'instant'});
-      var heading=document.querySelector('[data-page-content] h1');
-      if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});}
-      currentUrl=location.href;record();
-      enterPage(document.querySelector('[data-page-content]'),direction);
-      emit('site:page-load',{url:currentUrl});
-    }catch(error){
-      if(task!==pending || task.controller.signal.aborted && task.controller.signal.reason!=='timeout')return;
-      if(task.committed || options.pop){location.replace(url.href);return;}
-      window.UI?.message.error(task.controller.signal.reason==='timeout'?'页面加载超时，请重试':'页面加载失败，请检查网络后重试');
-    }finally{
+      currentUrl = location.href;
+      animatePage(options.refresh ? null : fresh);
+      emit('site:page-load', { url: currentUrl });
+    } catch {
+      if (task !== pending || signal.aborted && signal.reason !== 'timeout') return;
+      if (task.committed || options.pop) { location.replace(url.href); return; }
+      var english = document.documentElement.lang === 'en';
+      window.UI?.message.error(signal.reason === 'timeout'
+        ? (english ? 'Page load timed out. Please try again.' : '页面加载超时，请重试。')
+        : (english ? 'Unable to load this page. Please try again.' : '页面加载失败，请检查网络后重试。'));
+    } finally {
       clearTimeout(timeout);
-      if(task===pending){
-        task.animations.forEach(animation=>animation.cancel());
-        pending=null;window.SiteNavigation.isRendering=false;window.SiteNavigation.isNavigating=false;emit('site:navigation-end',{});
-      }
+      stopProgress(task);
     }
   }
-  window.SiteNavigation={visit:visit,refresh:function(){return visit(location.href,{replace:true,keepScroll:true});},isRendering:false,isNavigating:false};
-  function init(){
-    history.scrollRestoration='manual';record();
-    enterPage(document.querySelector('[data-page-content]'),1);
-    reducedMotion.addEventListener('change',function(){
-      if(reducedMotion.matches){clearEntrance();pending?.animations.forEach(animation=>animation.cancel());}
+
+  window.SiteNavigation = {
+    visit: visit,
+    refresh: function () {
+      if (!pending || pending.refresh) return visit(location.href, { replace: true, keepScroll: true, refresh: true });
+    },
+    isRendering: false,
+    isNavigating: false,
+  };
+  function init() {
+    customJs = scriptText(document);
+    history.scrollRestoration = 'manual';
+    trackEntry(history.state);
+    animatePage(document.querySelector('[data-page-content]'));
+    reducedMotion.addEventListener('change', function () {
+      if (reducedMotion.matches) animatePage(null);
     });
-    document.addEventListener('click',function(event){
-      if(event.defaultPrevented || event.button!==0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)return;
-      var anchor=event.target.closest('a[href]');
-      if(!anchor || anchor.hasAttribute('download') || anchor.target && anchor.target!=='_self' || anchor.closest('[data-native-navigation]') || anchor.isContentEditable)return;
-      var url=new URL(anchor.href,location.href);
-      if(!eligible(url))return;
-      if(url.pathname===location.pathname && url.search===location.search){if(!url.hash)event.preventDefault();return;}
-      event.preventDefault();void visit(url.href);
+    document.addEventListener('click', function (event) {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      var anchor = event.target.closest('a[href]');
+      if (!anchor || anchor.hasAttribute('download') || anchor.target && anchor.target !== '_self' || anchor.closest('[data-native-navigation]') || anchor.isContentEditable) return;
+      var url = new URL(anchor.href, location.href);
+      if (!eligible(url)) return;
+      if (url.pathname === location.pathname && url.search === location.search) {
+        if (!url.hash && !pending?.pop) event.preventDefault();
+        return;
+      }
+      event.preventDefault();
+      void visit(url.href);
     });
-    document.addEventListener('submit',function(event){
-      var form=event.target;
-      if(event.defaultPrevented || form.method.toLowerCase()!=='get' || form.target && form.target!=='_self' || form.closest('[data-native-navigation]'))return;
-      var url=new URL(form.action||location.href,location.href);if(!eligible(url))return;
-      var params=new URLSearchParams(new FormData(form));if(event.submitter?.name)params.append(event.submitter.name,event.submitter.value);url.search=params.toString();
-      event.preventDefault();void visit(url.href);
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (event.defaultPrevented || form.method.toLowerCase() !== 'get' || form.target && form.target !== '_self' || form.closest('[data-native-navigation]')) return;
+      var url = new URL(form.action || location.href, location.href);
+      if (!eligible(url)) return;
+      var params = new URLSearchParams(new FormData(form));
+      if (event.submitter?.name) params.append(event.submitter.name, event.submitter.value);
+      url.search = params.toString();
+      event.preventDefault();
+      void visit(url.href);
     });
-    window.addEventListener('popstate',function(event){
-      var from=new URL(currentUrl),to=new URL(location.href);
-      if(from.pathname===to.pathname && from.search===to.search && from.hash!==to.hash){currentUrl=location.href;return;}
-      void visit(location.href,{pop:true,state:event.state});
+    window.addEventListener('popstate', function (event) {
+      var from = new URL(currentUrl), to = new URL(location.href);
+      if (!pending && from.pathname === to.pathname && from.search === to.search && from.hash !== to.hash) {
+        trackEntry(event.state);
+        return;
+      }
+      void visit(location.href, { pop: true, state: event.state });
     });
-    window.addEventListener('hashchange',function(){currentUrl=location.href;});
-    var frame;
-    window.addEventListener('scroll',function(){cancelAnimationFrame(frame);frame=requestAnimationFrame(function(){if(!pending)record();});},{passive:true});
-    document.addEventListener('keydown',function(event){if(event.key==='Escape' && !pending?.pop)cancel();});
-    window.addEventListener('pagehide',function(){cancel();clearEntrance();emit('site:before-render',{});});
+    window.addEventListener('hashchange', function () { if (!pending) trackEntry(history.state); });
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && pending && !pending.pop) pending.controller.abort('cancelled');
+    });
+    window.addEventListener('pagehide', function () {
+      animatePage(null);
+      if (pending) {
+        pending.controller.abort('cancelled');
+        stopProgress(pending);
+      }
+      emit('site:before-render', {});
+    });
   }
-  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();

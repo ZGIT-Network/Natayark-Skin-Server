@@ -5,15 +5,18 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
-// Bundle skinview3d for the texture detail page
-await esbuild.build({
-  entryPoints: [path.join(root, 'public', 'js', 'skinview-entry.js')],
+const bundles = [
+  { entry: 'site-entry', output: 'site', format: 'iife' },
+  { entry: 'skinview-entry', output: 'skinview3d', format: 'esm' },
+];
+await Promise.all(bundles.map(({ entry, output, format }) => esbuild.build({
+  entryPoints: [path.join(root, 'public', 'js', `${entry}.js`)],
+  outfile: path.join(root, 'public', 'vendor', `${output}.js`),
   bundle: true,
   minify: true,
-  format: 'iife',
-  outfile: path.join(root, 'public', 'vendor', 'skinview3d.js'),
+  format,
   target: 'es2020',
-});
+})));
 
 // Copy the Inter variable font next to the compiled stylesheet.
 const fontSource = path.join(root, 'node_modules', '@fontsource-variable', 'inter', 'files', 'inter-latin-wght-normal.woff2');

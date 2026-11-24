@@ -274,6 +274,36 @@ test('texture pages: upload pricing, closet prerequisite, applied state and erro
       assert.equal(cors.statusCode,204);
       assert.equal(cors.headers['access-control-allow-origin'],'*');
     });
+    await t.test('download settings control the hash link and named PNG download', async () => {
+      const previous = await getOption('allow_downloading_texture', '0');
+      const cape = await texture(owner.uid, true, 'cape');
+      try {
+        await setOption('allow_downloading_texture', '1');
+        for (const [material, cookie] of [[publicTexture, undefined], [cape, undefined], [privateTexture, owner.cookie]] as const) {
+          const href = '/textures/' + material.hash;
+          const detail = await app.inject({ url: '/skinlib/show/' + material.tid, headers: cookie ? { cookie } : {} });
+          assert.equal(detail.statusCode, 200);
+          assert.ok(detail.body.includes(`href="${href}" target="_blank"`));
+          assert.ok(detail.body.includes(`href="/raw/${material.tid}" download=`));
+          const original = await app.inject(href);
+          assert.equal(original.statusCode, 200);
+          assert.equal(original.headers['content-type'], 'image/png');
+          assert.deepEqual(original.rawPayload, await fs.readFile(texturePath(material.hash)));
+          const download = await app.inject('/raw/' + material.tid);
+          assert.equal(download.statusCode, 200);
+          assert.deepEqual(download.rawPayload, original.rawPayload);
+        }
+        await setOption('allow_downloading_texture', '0');
+        const disabled = await app.inject('/skinlib/show/' + publicTexture.tid);
+        assert.equal(disabled.statusCode, 200);
+        assert.ok(disabled.body.includes(publicTexture.hash));
+        assert.ok(!disabled.body.includes(`href="/textures/${publicTexture.hash}"`));
+        assert.ok(!disabled.body.includes(`href="/raw/${publicTexture.tid}"`));
+        assert.equal((await app.inject('/raw/' + publicTexture.tid)).statusCode, 403);
+      } finally {
+        await setOption('allow_downloading_texture', previous);
+      }
+    });
     await t.test('missing and private texture errors retain the site template context', async () => {
       for (const [url, expected, message] of [
         ['/skinlib/show/2147483647', 404, '材质不存在'],

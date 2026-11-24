@@ -45,7 +45,7 @@
     <article class="library-card" data-texture-id="<%= item.tid %>">
       <a href="/skinlib/show/<%= item.tid %>" class="library-preview" aria-label="<%= t('skinlib.preview-label', { name: item.name }) %>" data-image-state="loading" aria-busy="true">
         <span class="image-skeleton" aria-hidden="true"></span>
-        <img src="/preview/<%= item.tid %>?v=4&model=<%= item.type %>&height=320" alt="<%= t('skinlib.preview-alt', { name: item.name }) %>" <%- index < 4 ? 'fetchpriority="high"' : 'loading="lazy"' %> decoding="async">
+        <img src="/preview/<%= item.tid %>?v=4&model=<%= item.type %>&height=320" alt="<%= t('skinlib.preview-alt', { name: item.name }) %>" <%- index === 0 ? 'fetchpriority="high"' : index >= 4 ? 'loading="lazy"' : '' %> decoding="async">
         <% if (!item.public) { %><span class="library-private"><%= t('skinlib.private') %></span><% } %>
       </a>
       <div class="library-caption">

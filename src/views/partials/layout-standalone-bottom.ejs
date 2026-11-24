@@ -2,15 +2,6 @@
     </div>
     <footer class="compact-footer mt-6 text-center text-xs text-muted-foreground"><div><%- include('copyright') %></div><%- include('powered-by') %></footer>
   </div>
-<script>
-  window.__CSRF = <%- JSON.stringify(typeof csrf !== 'undefined' ? csrf : '') %>;
-  window.__USER_ID = <%- JSON.stringify(typeof user !== 'undefined' && user ? user.uid : 0) %>;
-</script>
-<script src="/js/ui.js?v=12"></script>
-<script src="/js/app.js?v=11"></script>
-<script src="/js/navigation.js?v=12"></script>
-<% if (typeof customJs !== 'undefined' && customJs) { %>
-<script><%- customJs %></script>
-<% } %>
+<%- include('scripts') %>
 </body>
 </html>
