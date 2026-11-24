@@ -38,3 +38,88 @@ test('JSON form errors without an inline field produce an error message',async()
   assert.equal(ui.button.disabled,false);
   assert.deepEqual(ui.calls,[['角色名已存在','error']]);
 });
+
+const dialogBundle = buildSync({
+  entryPoints: [fileURLToPath(new URL('../src/client/ui/dialogs.js', import.meta.url))],
+  bundle: true,
+  format: 'cjs',
+  write: false,
+}).outputFiles[0].text;
+
+function dialogFixture() {
+  const control = () => Object.assign(new EventTarget(), {
+    value: '',
+    classList: { add() {} },
+    focus() {},
+    select() {},
+    remove() {},
+  });
+  const input = control();
+  const cancel = control();
+  const confirm = control();
+  const body = Object.assign(control(), {
+    querySelector: (selector: string) => selector === 'input' ? input : control(),
+  });
+  const elements: Record<string, ReturnType<typeof control>> = {
+    '.dialog-title': control(),
+    '.dialog-description': control(),
+    '.dialog-body': body,
+    '[data-cancel]': cancel,
+    '[data-confirm]': confirm,
+  };
+  const dialog = Object.assign(control(), {
+    open: false,
+    removed: false,
+    querySelector: (selector: string) => elements[selector] ?? null,
+    showModal() { this.open = true; },
+    close() { this.open = false; },
+    remove() { this.removed = true; },
+  });
+  const module = { exports: {} };
+  vm.runInNewContext(dialogBundle, {
+    module,
+    document: { body: { appendChild() {} }, createElement: () => dialog },
+    window: { matchMedia: () => ({ matches: true }) },
+    setTimeout: (callback: () => void) => callback(),
+  });
+  return {
+    dialog, input, cancel, confirm,
+    api: module.exports as {
+      confirmDialog(options: { title: string }): Promise<boolean>;
+      promptDialog(options: { title: string }): Promise<string | null>;
+    },
+  };
+}
+
+test('confirm dialogs bind and resolve both buttons when loaded as a separate module', async () => {
+  for (const choice of ['cancel', 'confirm'] as const) {
+    const fixture = dialogFixture();
+    const result = fixture.api.confirmDialog({ title: 'Review' });
+    if (!fixture.dialog.open) await result;
+    assert.equal(fixture.dialog.open, true);
+    fixture[choice].dispatchEvent(new Event('click'));
+    assert.equal(await result, choice === 'confirm');
+    assert.equal(fixture.dialog.open, false);
+    assert.equal(fixture.dialog.removed, true);
+  }
+});
+
+test('prompt dialogs accept Enter and cancel without returning the draft', async () => {
+  for (const submit of [true, false]) {
+    const fixture = dialogFixture();
+    const result = fixture.api.promptDialog({ title: 'Rename' });
+    if (!fixture.dialog.open) await result;
+    assert.equal(fixture.dialog.open, true);
+    fixture.input.value = ' NewName ';
+    if (submit) {
+      const enter = Object.assign(new Event('keydown', { cancelable: true }), { key: 'Enter' });
+      fixture.input.dispatchEvent(enter);
+      assert.equal(enter.defaultPrevented, true);
+    } else {
+      fixture.dialog.dispatchEvent(new Event('cancel', { cancelable: true }));
+    }
+    assert.equal(await result, submit ? 'NewName' : null);
+    assert.equal(fixture.dialog.open, false);
+    assert.equal(fixture.dialog.removed, true);
+  }
+});

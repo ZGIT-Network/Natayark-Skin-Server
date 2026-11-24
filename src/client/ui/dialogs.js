@@ -89,10 +89,10 @@ export function confirmDialog(options) {
       setTimeout(function () { dialog.remove(); }, 150);
       resolve(value);
     }
-    on(cancel, 'click', function () { finish(false); });
-    on(confirm, 'click', function () { finish(true); });
-    on(dialog, 'cancel', function (event) { event.preventDefault(); finish(false); });
-    on(dialog, 'click', function (event) { if (event.target === dialog) finish(false); });
+    cancel.addEventListener('click', () => finish(false));
+    confirm.addEventListener('click', () => finish(true));
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(false); });
+    dialog.addEventListener('click', event => { if (event.target === dialog) finish(false); });
     showDialog(dialog);
     confirm.focus();
   });
@@ -123,16 +123,16 @@ export function promptDialog(options) {
       setTimeout(function () { dialog.remove(); }, 150);
       resolve(value);
     }
-    on(cancel, 'click', function () { finish(null); });
-    on(confirm, 'click', function () { finish(input.value.trim()); });
-    on(input, 'keydown', function (event) {
+    cancel.addEventListener('click', () => finish(null));
+    confirm.addEventListener('click', () => finish(input.value.trim()));
+    input.addEventListener('keydown', event => {
       if (event.key === 'Enter') {
         event.preventDefault();
         finish(input.value.trim());
       }
     });
-    on(dialog, 'cancel', function (event) { event.preventDefault(); finish(null); });
-    on(dialog, 'click', function (event) { if (event.target === dialog) finish(null); });
+    dialog.addEventListener('cancel', event => { event.preventDefault(); finish(null); });
+    dialog.addEventListener('click', event => { if (event.target === dialog) finish(null); });
     showDialog(dialog);
     input.focus();
     input.select();
